@@ -3,12 +3,6 @@
 如 Markdown 编辑器不加载下方样式，请在导出 PDF 或 Word 时统一套用宋体。
 -->
 
-<style>
-  :root {
-    --proposal-font: "SimSun", "宋体", "Songti SC", "Noto Serif CJK SC", serif;
-  }
-
-
   body,
   .markdown-body,
   .markdown-preview-view,
