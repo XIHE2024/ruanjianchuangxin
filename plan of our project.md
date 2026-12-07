@@ -1,8 +1,3 @@
-<!--
-字体说明：本文档使用宋体（SimSun / 宋体 / Songti SC）。
-如 Markdown 编辑器不加载下方样式，请在导出 PDF 或 Word 时统一套用宋体。
--->
-
   body,
   .markdown-body,
   .markdown-preview-view,
