@@ -1,25 +1,3 @@
-  body,
-  .markdown-body,
-  .markdown-preview-view,
-  .markdown-preview-section {
-    font-family: var(--proposal-font);
-  }
-
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  p,
-  li,
-  td,
-  th,
-  blockquote {
-    font-family: var(--proposal-font);
-  }
-</style>
-
 # 软件创新大赛项目计划书
 
 ## AI 智能眼镜日常决策与跨应用办事助手
