@@ -1,0 +1,49 @@
+@baseUrl = http://127.0.0.1:8765
+# 在 Android Studio 模拟器代码中使用 http://10.0.2.2:8765/
+# 在本地临时替换密钥，提交仓库前恢复占位符。
+@apiKey = YOUR_LOCAL_API_KEY
+
+### 模型健康检查
+GET {{baseUrl}}/health
+
+### 单轮对话
+POST {{baseUrl}}/api/v1/chat
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{"messages":[{"role":"user","content":"你好，帮我安排今天的学习计划。"}],"max_tokens":256}
+
+### 多轮对话
+POST {{baseUrl}}/api/v1/chat
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{"messages":[{"role":"user","content":"我家的猫叫团子。"},{"role":"assistant","content":"记住了，你家的猫叫团子。"},{"role":"user","content":"它叫什么？"}],"max_tokens":128}
+
+### 摘要
+POST {{baseUrl}}/api/v1/text/process
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{"operation":"summarize","text":"周五晚上七点四人在人民广场聚餐，人均100元，我负责联系餐厅。","instruction":"用一句话概括"}
+
+### 改写
+POST {{baseUrl}}/api/v1/text/process
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{"operation":"rewrite","text":"周五晚上七点四个人吃饭，你们有位置吗？","instruction":"改成礼貌的餐厅询问信息"}
+
+### 提取待办草稿
+POST {{baseUrl}}/api/v1/task-drafts
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{"source":{"kind":"text","text":"2026年12月18日19点，我要和朋友四个人在人民广场聚餐，人均预算100元。"},"reference_time":"2026-12-13T10:00:00+08:00","timezone":"Asia/Shanghai"}
+
+### 未给出原消息时间：未知日期应等待确认
+POST {{baseUrl}}/api/v1/task-drafts
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{"source":{"text":"明天晚上七点我给小李打电话。"}}
