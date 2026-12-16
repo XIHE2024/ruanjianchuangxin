@@ -1,9 +1,12 @@
 package com.xihe.daylens
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ViewModelProvider
 import com.xihe.daylens.ui.DayLensApp
 
@@ -12,8 +15,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val lightBars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = lightBars, navigationBarStyle = lightBars)
         viewModel = ViewModelProvider(this)[DayLensViewModel::class.java]
-        receiveSharedText(intent)
+        if (savedInstanceState == null) receiveSharedText(intent)
         setContent { DayLensApp(viewModel) }
     }
 
