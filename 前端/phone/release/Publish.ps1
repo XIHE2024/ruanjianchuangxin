@@ -56,7 +56,7 @@ $title=if($Kind -eq 'app'){"忆瞳 v$Version"}else{"忆瞳 · Qwen3 模型 v$Ver
 $data=@{tag_name=$tag;name=$title;target_commitish=$head;body="$Notes`n`n$extra`n`nSHA-256  $hash`n`n$marker";draft=$true}
 if($existing){
     if(!$existing.body.Contains($marker)){throw 'Existing draft differs. Check it in GitHub.'}
-    $draft=$existing
+    $draft=Invoke-ProjectApi "/releases/$($existing.id)" PATCH $data
 }else{ $draft=Invoke-ProjectApi '/releases' POST $data }
 Write-Output "Draft id $($draft.id)"
 $asset=$draft.assets | Where-Object name -eq $name

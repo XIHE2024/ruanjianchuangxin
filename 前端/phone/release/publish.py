@@ -43,9 +43,12 @@ def main():
         if app:
             verify(local)
             sdk=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'
-            tools=sorted(p for p in sdk.iterdir() if (p/'apksigner').is_file())[-1]
-            signature=run(tools/'apksigner','verify','--print-certs',local).decode()
-            assert 'Signer #1 certificate SHA-256 digest: '+fingerprint in signature
+            tools=sdk/'35.0.1'
+            if not (tools/'apksigner').is_file():
+                run(sdk.parent/'cmdline-tools/latest/bin/sdkmanager','build-tools;35.0.1')
+            signature=run(tools/'apksigner','verify','--print-certs-pem',local).decode()
+            pem,=re.findall(r'-----BEGIN CERTIFICATE-----(.*?)-----END CERTIFICATE-----',signature,re.S)
+            assert hashlib.sha256(base64.b64decode(pem)).hexdigest()==fingerprint
             info=run(tools/'aapt','dump','badging',local).decode()
             assert f"package: name='com.xihe.yitong' versionCode='{item['code']}' versionName='{item['version']}'" in info
             gradle=pathlib.Path('app/build.gradle.kts').read_text()
@@ -56,7 +59,8 @@ def main():
     current=json.loads(github(path))
     assert current['draft'] and current['body']==draft['body'] and current['tag_name']==item['tag']
     assert len(current['assets'])==1 and current['assets'][0]['id']==asset['id']
-    github(path,'--method','PATCH','-F','draft=false','-f','make_latest='+('true' if app else 'false'))
+    github(path,'--method','PATCH','-F','draft=false','-f','tag_name='+item['tag'],
+           '-f','target_commitish='+draft['target_commitish'],'-f','make_latest='+('true' if app else 'false'))
     print('Published', item['tag'])
 
 if __name__=='__main__':
