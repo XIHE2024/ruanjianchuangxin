@@ -1,23 +1,43 @@
-# 忆瞳 Android 独立版 1.0
+# 忆瞳 Android 独立版 1.1
 
-交付文件为工作区根目录的《忆瞳-安卓独立版-1.0.apk》。包名 com.xihe.yitong。支持 Android 8.1 及以上的 64 位 ARM 或 x86_64 系统。建议预留 2 GB 存储空间。独立版与原有网页版、联调包使用不同的账号和数据。
+在 [GitHub Releases](https://github.com/XIHE2024/ruanjianchuangxin/releases) 选择最新的「忆瞳」应用版本，下载安装带有 .apk 后缀的文件。包名 com.xihe.yitong。支持 Android 8.1 及以上的 64 位 ARM 或 x86_64 系统。独立版与网页版、联调包使用不同的账号和数据。
+
+## 从 1.0 升级
+
+直接在原手机上覆盖安装，不要卸载。使用原有账号重新登录，账号、微信绑定、待确认建议和待办继续使用原来的本地存储。1.0 已解压的 Qwen 可复用，首次推理会核对文件摘要。若没有模型，在右上角「设置与版本」中检查更新，再下载约 397 MB 的模型。未下载时可以手动管理日程或使用本机规则。
+
+「自动检查更新」默认开启。打开或返回应用时发起检查，每 12 小时至多一次。可随时点「检查更新」。打开「仅 Wi-Fi 自动下载」后，自动检查会在非计费 Wi-Fi 下下载应用更新。系统确认安装和单独更新模型始终由用户操作。若安装器要求允许此来源，请核实来源后授权，再回到忆瞳点安装。更新检查失败不影响本地待办。
+
+应用只向 GitHub 的版本接口和下载站点发送版本检查与文件请求。GitHub 可以看到请求 IP 等网络信息。微信消息、图片、账号密码和推理结果不会随请求发送。更新流校验本地签名证书签发的版本清单、文件长度和 SHA-256，应用另验包名、版本及签名证书。模型在切换前要通过端侧试运行。
 
 ## 安装和开启
 
 1. 在手机文件管理器里打开签名 APK。首次运行点「创建账号」，设置本机密码。卸载或清除应用数据将删除本地账号、草稿、待办。
 2. 进入「微信收件箱 → 前往授权」。系统通知使用权涵盖所有应用，代码只处理微信 com.tencent.mm 的新通知。仅在信任安装包时允许。返回收件箱点「绑定本机」，并在微信中允许新消息通知和通知详情。
-3. 允许忆瞳在后台运行。先用「聊天文本 → 试试示例 → 用本机模型整理」检查离线推理，首次运行需释放约 397 MB 模型文件。标题栏显示「Qwen 离线可用」表示模型推理成功。出现「本地规则模式」时请检查存储和内存。
+3. 允许忆瞳在后台运行。先用「聊天文本 → 试试示例 → 用本机模型整理」检查离线推理。标题栏显示「Qwen 离线可用」表示推理成功。出现「本地规则模式」时请检查模型、存储和内存。
 4. 收到含行动安排的通知后，打开收件箱核对并确认，或忽略。退出登录后仍会接收。停用时点「关闭接收」，也可撤销系统权限。不会读微信历史数据库、发送消息或上传云端。通知正文隐藏、静音、被合并、系统限制后台活动时会漏收。候选字段和原文节选在本机存储，过期项在下次打开收件箱或保存建议时清理。请勿在共用设备上绑定。
 
 ## 模型和运行方式
 
-- 页面使用同级 yitong 项目的构建产物，通过 Android WebView 加载包内资源和本地接口。无互联网权限，无需桌面模型服务。
+- 页面使用同级 yitong 项目的构建产物，WebView 禁止联网，加载包内资源和本地接口。只有原生更新模块使用网络。无需桌面模型服务。
 - 端侧模型来自 [Qwen3-0.6B 的 Unsloth Q4_K_M GGUF 量化版](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF)。模型对候选片段做行动分类，明确的日程关键词或时间可以补充模型判断。日期、地点、标题来自中文解析规则。模型输入截取每段前 170 个字符，最多分析 8 段并返回 3 条。日期采用上海时区。模型与规则均可能误判。
 - [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/b6180) 编译为本地推理库。PP-OCRv4 ONNX 识别清晰的横排图片文字和视频关键帧，不做语音转写、动作识别或通用图片问答。
 - APK 签名通过 v2、v3 验证。模拟器已实测注册、模型推理、确认保存、时间列表、图片和视频识字、通知设置跳转。尚未实测真实微信接收和 ARM 手机。
 
 ## 开发说明
 
-在本工作区，独立版项目在 前端/phone。依赖资源和签名材料不进入 Git。网页修改后在 前端/yitong 执行 `npm.cmd run build -- --outDir ../phone/app/src/main/assets/web --emptyOutDir`。不使用电脑的 8768 端口。
+每次向 main 推送前端应用、手机代码或工作流的变更时，[GitHub Actions](https://github.com/XIHE2024/ruanjianchuangxin/actions/workflows/yitong.yml) 自动编译轻量包。构建产物未经签名，供发布流程使用。团队请从 Releases 安装。签名私钥仅保留在原签名工作站，不进入仓库或 Actions。妥善离线备份签名文件与密码，换机不能直接使用原 Windows 用户的 DPAPI 密文。
 
-本次使用 Android SDK 36、NDK 29、JDK 17 与 Gradle 8.13。外部模型和本地库保留在本机 DayLensLab/phone-tools。构建 APK 需在 app/libs 放置 ONNX Runtime Android 1.22.0 的 ort.aar，在 app/src/main/assets 放置 qwen.gguf、RapidOCR 目录下 ch_PP-OCRv4 的 det 与 rec ONNX 文件及相应许可证。qwen.gguf 的 SHA-256 为 ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a。native 目录用 Android NDK 的 CMake 工具链构建，LLAMA_SOURCE 指向 llama.cpp b6180，ANDROID_STL 设为 c++_static。将两个架构的 libyitong.so 放到 app/src/main/jniLibs 对应子目录。执行 Gradle 的 :app:assembleRelease，用 apksigner 签名并验证。升级需使用同一签名密钥。
+下次发布应用时，先递增 app/build.gradle.kts 的 versionCode 和 versionName。审核并推送到 main，等构建成功后，在签名工作站的 前端/phone 下用 PowerShell 7 执行下列命令。脚本取回当前提交的构建产物，校验摘要、本地签名、上传草稿并触发自动验证和发布。检查工作流的 publish 作业，确认发布成功。
+
+```powershell
+./release/Release-App.ps1 -Notes '本次更新内容'
+```
+
+仅更新模型时，使用已测试兼容当前推理接口的 GGUF，使用递增的模型版本及代码。以下命令为下一版本的参数示例。
+
+```powershell
+./release/Publish.ps1 -Kind model -File ./qwen-next.gguf -Version 1.0.1 -Code 2 -Notes '模型更新内容'
+```
+
+工作流使用 Android SDK 36、JDK 17、Gradle 8.13、Node.js 22。脚本内固定 ONNX Runtime Android 1.22.0 的摘要。仓库包含 PP-OCRv4 和两种架构的本地推理库。重编译本地库使用 NDK 29 的 CMake 工具链和 native 目录，LLAMA_SOURCE 指向 llama.cpp b6180，ANDROID_STL 设为 c++_static。只有指定 -PofflineBundle 时才从 app/offline/qwen.gguf 将初始 Qwen 模型打入包内。初始模型 SHA-256 为 ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a。
