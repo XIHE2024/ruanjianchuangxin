@@ -108,6 +108,13 @@ class MainActivity: Activity(){
         receive(intent)
         web.loadUrl(ROOT)
     }
+    @Deprecated("WebView handles settings navigation")
+    override fun onBackPressed(){
+        if(!loaded){super.onBackPressed();return}
+        web.evaluateJavascript("!!window.ytSettingsBack && window.ytSettingsBack()"){
+            if(it!="true"&&!isDestroyed&&!isFinishing)super.onBackPressed()
+        }
+    }
     override fun onResume(){
         super.onResume()
         Updates.foreground(applicationContext)

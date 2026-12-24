@@ -2,11 +2,12 @@ import React,{useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {GlassTabs,GlassButton,GlassSlideToConfirm,GlassStyles} from './components/liquid-glass'
 import {GlassInput} from './components/liquid-glass/glass-input'
-import {ArrowRight,UserRound,LockKeyhole,Eye,EyeOff,ShieldCheck,CalendarDays,List,Plus,Check,ChevronLeft,ChevronRight,LogOut,ImagePlus,MessagesSquare,ArrowUpRight,CalendarCheck2,Clock3,MapPin,X,Sparkles,Trash2,CheckCircle2,PenLine,FileText,LoaderCircle,ChevronDown,Video} from 'lucide-react'
+import {ArrowRight,UserRound,LockKeyhole,Eye,EyeOff,ShieldCheck,CalendarDays,List,Plus,Check,ChevronLeft,ChevronRight,Settings as Gear,ImagePlus,MessagesSquare,ArrowUpRight,CalendarCheck2,Clock3,MapPin,X,Sparkles,Trash2,CheckCircle2,PenLine,FileText,LoaderCircle,ChevronDown,Video} from 'lucide-react'
 import {readFiles} from './media'
 import './style.css'
-import Wechat from './Wechat'
-import Updates from './Updates'
+import Wechat,{useWechat} from './Wechat'
+import {useUpdates} from './Updates'
+import Settings from './Settings'
 
 const fmt=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(d)
 const isoTime=d=>new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Shanghai'}).format(d)
@@ -216,6 +217,8 @@ function Daily({user,tasks,refresh,logout,shared,clearShare}){
  useEffect(()=>{if(shared&&!entry){open({mode:'text',text:shared});clearShare()}},[shared,entry])
  useEffect(()=>{if(!msg)return;const t=setTimeout(()=>say(''),3600);return()=>clearTimeout(t)},[msg])
  useEffect(()=>{const check=()=>api('/status').then(setStatus).catch(()=>setStatus(null));check();const id=setInterval(()=>{if(!document.hidden){check();refresh().catch(()=>{})}},12000);return()=>clearInterval(id)},[])
+ const wx=useWechat(api,entry)
+ const updates=useUpdates(api,entry,open)
  const dates=view==='calendar'?[day]:[...new Set(tasks.map(t=>t.day))]
  const dayTasks=tasks.filter(t=>t.day===day)
  const count=dayTasks.filter(t=>t.done).length
@@ -225,12 +228,14 @@ function Daily({user,tasks,refresh,logout,shared,clearShare}){
  const renderTasks=ds=><section className="dayBlock" key={ds}><div className="between"><h3>{ds===today()?'今天 · ':''}{label(ds)}</h3><small>{tasks.filter(t=>t.day===ds&&!t.done).length} 项未完成</small></div>
  {tasks.filter(t=>t.day===ds).map(t=><Row key={t.id} task={t} complete={toggle} edit={task=>open({mode:'edit',task})}/>)}</section>
  return <main className="daily">
- <header><Logo/><div className="row"><span className={'online '+(status?.model?'ready':'')}>{phone?(status?.label||'手机独立版'):status?.model?'Qwen 本机在线':'模型未就绪'}</span><span className="username">{user}</span>{phone&&<Updates api={api} entry={entry} open={open}/>}<button aria-label="退出登录" title="退出登录" onClick={logout}><LogOut size={19}/></button></div></header>
+ <header><Logo/><button className="ytGear" title="设置" aria-label="设置" onClick={()=>open({mode:'settings'})}><Gear size={22}/>{(updates.data?.appNew||updates.data?.modelNew)&&<i/>}</button></header>
+ {updates.prompt}
+ {entry?.mode==='settings'&&<Settings {...{api,user,tasks,status,wx,updates,logout,entry,open}}/>}
  <div className="dashboard">
  <section className="activity"><div className="hero"><div><h1>每日待办</h1><p>{label(day)}　已完成 {count} / {dayTasks.length}</p></div>
  <GlassButton size="md" className="primary bg-blue-600 text-white" material="tinted" onClick={()=>open({mode:'text'})} iconPosition="start" icon={<Plus/>}>导入内容</GlassButton></div>
  <div className="actions"><button onClick={()=>open({mode:'text'})}><MessagesSquare/>聊天文本</button><button onClick={()=>open({mode:'media'})}><ImagePlus/>照片视频</button><button onClick={()=>open({mode:'manual'})}><PenLine/>手动添加</button></div></section>
- <Wechat api={api} open={open} entry={entry} convert={item=>makeDraft(item.draft,item.hint,item.received.slice(0,10),'微信')}/>
+ <Wechat wx={wx} api={api} open={open} entry={entry} convert={item=>makeDraft(item.draft,item.hint,item.received.slice(0,10),'微信')}/>
  <section className="switcher"><GlassTabs aria-label="展示方式" className="viewTabs" highlightClassName="bg-white" size="lg" value={view} onValueChange={change} options={[{value:'calendar',icon:<CalendarDays/>,label:'日历'},{value:'list',icon:<List/>,label:'时间列表'}]}/></section>
  {view==='calendar'&&<Calendar day={day} select={select} items={tasks}/>}
  <section className="schedule frost">

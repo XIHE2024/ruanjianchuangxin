@@ -68,6 +68,28 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         return JSONObject().put("name",name).put("token",s.token)
     }
 
+    @Synchronized private fun changePassword(s:Session,token:String,user:Long,b:JSONObject):JSONObject{
+        if(token!=s.token||user!=s.owner)throw Problem("请重新登录",true)
+        if(System.currentTimeMillis()<s.blocked)throw Problem("尝试次数过多，请一分钟后再试")
+        val current=b.optString("current")
+        val next=b.optString("next")
+        if(next.isBlank()||next.length !in 8..128)throw Problem("新密码需为 8–128 位，不能全为空格")
+        if(next==current)throw Problem("新密码不能与原密码相同")
+        val args=arrayOf(user.toString())
+        val matches=db.rawQuery("SELECT salt,hash FROM users WHERE id=?",args).use{
+            current.length in 8..128 && it.moveToFirst() && MessageDigest.isEqual(hash(current,it.getBlob(0)),it.getBlob(1))
+        }
+        if(!matches){
+            if(++s.attempts>=6){s.blocked=System.currentTimeMillis()+60000;s.attempts=0}
+            throw Problem("原密码不正确")
+        }
+        val salt=ByteArray(16).also{SecureRandom().nextBytes(it)}
+        val values=ContentValues().apply{put("salt",salt);put("hash",hash(next,salt))}
+        if(db.update("users",values,"id=?",args)!=1)throw Problem("密码未保存，请重试")
+        s.attempts=0
+        return JSONObject().put("ok",true)
+    }
+
     fun handle(s:Session,token:String,path:String,method:String,b:JSONObject):JSONObject{
         if(path=="/register"||path=="/login")return login(s,path=="/register",b)
         val user=synchronized(this){
@@ -77,6 +99,7 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         val result=JSONObject()
         when {
             path=="/logout"->synchronized(this){s.token="";s.owner=0;s.name=""}
+            path=="/account/password"&&method=="POST"->return changePassword(s,token,user,b)
             path=="/status"->return result.put("model",!Detector.failed&&Updates.hasModel(ctx)).put("label",if(Updates.hasModel(ctx)) Detector.label else "未下载模型")
             path.startsWith("/updates/")->return Updates.action(ctx,path.substringAfterLast('/'),b)
             path=="/frame"->return Photo.scan(ctx,Base64.decode(b.getString("image"),Base64.DEFAULT))

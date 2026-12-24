@@ -264,6 +264,7 @@ object Updates {
         }
     }
     fun foreground(c:Context){
+        if(c.packageName.endsWith(".preview"))return
         val p=prefs(c)
         if(!p.getBoolean("auto",true)||System.currentTimeMillis()-p.getLong("attempt",0)<autoInterval)return
         enqueue("check"){
@@ -273,6 +274,8 @@ object Updates {
         }
     }
     fun action(c:Context,method:String,b:JSONObject):JSONObject{
+        val preview=c.packageName.endsWith(".preview")
+        if(preview&&method!="status")throw Problem("预览版不连接更新服务")
         val p=prefs(c)
         when(method){
             "check"->enqueue("check"){scan(c)}
@@ -287,7 +290,7 @@ object Updates {
         }
         val app=latest(c,"app")
         val current=installed(c)
-        return JSONObject().put("version",current.versionName).put("code",version(current))
+        return JSONObject().put("version",current.versionName).put("code",version(current)).put("preview",preview)
             .put("modelVersion",if(hasModel(c))p.getString("modelVersion","1.0.0") else "")
             .put("app",app).put("model",latest(c,"model"))
             .put("appNew",available(c,"app")).put("modelNew",available(c,"model"))

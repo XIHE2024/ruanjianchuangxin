@@ -9,7 +9,7 @@ h1,h2,h3{font-weight:660;line-height:1.32}
 h1{font-size:32px;letter-spacing:.02em}
 h2{font-size:19px}
 p{color:var(--soft);line-height:1.7}
-.brand,.row,.between,.privacy,.online,.hero,.sheetTop,.working,.info,.task,.taskBody,.toast,.hint,.check,.monthTop,.daily header{display:flex;align-items:center}
+.brand,.row,.between,.privacy,.hero,.sheetTop,.working,.info,.task,.taskBody,.toast,.hint,.check,.monthTop,.daily header{display:flex;align-items:center}
 .row,.between,.working,.hint,.check,.toast{gap:10px}
 .between,.hero,.sheetTop,.monthTop,.daily header,.taskBody{justify-content:space-between}
 .brand{gap:10px;font-size:25px;letter-spacing:.11em;font-weight:750;color:#183763}
@@ -49,11 +49,6 @@ p{color:var(--soft);line-height:1.7}
 .daily header{height:84px;border-bottom:1px solid #ffffffc9}
 .daily .brand{font-size:22px}
 .daily .brand img{width:34px}
-.daily header .row{gap:18px}
-.online{font-size:12px;gap:7px;color:#576f8e}
-.online:before{content:"";background:#cf932a;width:7px;height:7px;border-radius:100%}
-.online.ready:before{background:#14ab87;box-shadow:0 0 0 4px #50d8ae25}
-.username{font-size:14px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dashboard{display:grid;grid-template-columns:minmax(300px,42fr) minmax(0,58fr);gap:20px 28px;align-items:start}
 .activity{grid-column:1/-1;margin:32px 0 4px;position:relative;overflow:hidden;border-radius:29px;background:linear-gradient(90deg,#fbfdff 12%,#f1f7ffec 46%,#e5f1ff2b 98%),url('/orbit.png') right 33% / 58% auto no-repeat;box-shadow:0 7px 25px #5a6fa60b;padding:29px 34px;border:1px solid #ffffffdf}
 .hero p{font-size:14px;margin-top:7px}
@@ -150,7 +145,7 @@ summary{cursor:pointer;font-size:14px;color:var(--blue)}
  h1{font-size:27px}.field label{margin-bottom:6px;font-size:13px}
  .privacy{font-size:12px;margin-top:18px}
  .daily header,.dashboard{width:92%}.daily header{height:65px}.daily .brand{font-size:20px;gap:7px}
- .daily header .row{gap:11px}.username{max-width:68px;font-size:12px}.online{font-size:11px}
+
  .dashboard{display:flex;flex-direction:column;align-items:stretch;gap:15px}
  .activity{padding:21px 18px 17px;margin:4px 0 0;border-radius:24px}
  .hero h1{font-size:24px}.hero p{font-size:12px}
@@ -165,5 +160,5 @@ summary{cursor:pointer;font-size:14px;color:var(--blue)}
  .sheetTop{padding:18px 18px 14px}.sheetScroll{padding:0 18px 12px}.sheetFoot{padding:13px 18px max(env(safe-area-inset-bottom),20px)}.toast{white-space:normal;width:max-content;max-width:90%}
 }
 @media(max-width:760px) and (min-aspect-ratio: 7/10){.scenery{background-size:cover;background-position:50% 24%}.access{padding-top:33svh}}
-@media(max-width:360px){.loginForm{padding:21px 16px}.username{display:none}.daily header .row{gap:8px}.sheetScroll{padding-inline:12px}}
+@media(max-width:360px){.loginForm{padding:21px 16px}.sheetScroll{padding-inline:12px}}
 
