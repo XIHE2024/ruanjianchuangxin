@@ -37,7 +37,9 @@ jobs:
       - name: Build lightweight APK
         working-directory: 前端/phone
         run: |
-          sdkmanager "platforms;android-36" "build-tools;35.0.1" >/dev/null
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -d "$ANDROID_HOME/build-tools/35.0.1" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.1" >/dev/null
+          fi
           mkdir -p app/libs
           curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar -o app/libs/ort.aar
           echo "04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2  app/libs/ort.aar" | sha256sum -c -
