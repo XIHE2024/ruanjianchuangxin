@@ -1,0 +1,6 @@
+{
+  "name":"yitong-daily","private":true,"version":"1.0.0","type":"module",
+  "scripts":{"build":"vite build"},
+  "dependencies":{"react":"^19.2.0","react-dom":"^19.2.0","lucide-react":"^0.562.0","@ui-sdk/core":"0.1.0-beta.13","@ui-sdk/react":"0.1.0-beta.13"},
+  "devDependencies":{"vite":"^7.2.0","@tailwindcss/vite":"^4.1.17","tailwindcss":"^4.1.17"}
+}

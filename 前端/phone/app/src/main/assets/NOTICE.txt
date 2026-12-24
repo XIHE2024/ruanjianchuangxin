@@ -1,0 +1,7 @@
+Yitong mobile. All inference runs on the device.
+Qwen3-0.6B (Qwen Team), Q4_K_M GGUF by Unsloth, Apache 2.0.
+https://huggingface.co/unsloth/Qwen3-0.6B-GGUF
+PaddleOCR PP-OCRv4 detection and recognition (RapidOCR ONNX conversions), Apache 2.0.
+https://github.com/RapidAI/RapidOCR
+llama.cpp b6180, MIT. ONNX Runtime 1.22.0, MIT. Liquid Glass UI, MIT.
+Full license texts are bundled in assets/LICENSE-*.

@@ -1,0 +1,20 @@
+.wxEntry{grid-column:1/-1;display:flex;align-items:center;gap:13px;padding:16px 22px;text-align:left;border-radius:22px;transition:box-shadow .2s,transform .2s}
+.wxEntry:hover{transform:translateY(-2px);box-shadow:0 8px 24px #3e6b9a16}
+.wxIcon{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;color:#108262;border-radius:15px;background:linear-gradient(140deg,#dbfae9,#c2eee1)}
+.wxBody{display:grid;flex:1;gap:2px}
+.wxBody small,.wxCard small,.wxSettings p,.wxEmpty p{font-size:13px;color:var(--soft);line-height:1.6}
+.wxCount{font-size:13px;font-weight:600;color:#3766c8}
+.wxCount.has{padding:5px 11px;background:#3062d6;color:#fff;border-radius:20px}
+.wxSheet .sheetScroll{padding-bottom:26px}
+.wxSettings,.wxCard{border-radius:20px;background:#ffffffcd;border:1px solid white;padding:17px;overflow-wrap:anywhere}
+.wxSettings .between{font-size:14px;font-weight:600}
+.wxSettings p{margin:6px 0 13px}
+.wxSettings .hint{border-top:1px solid var(--line);padding-top:11px}
+.wxRestore{font-size:14px;color:var(--blue);margin-bottom:12px}
+.wxEmpty{text-align:center;display:grid;justify-items:center;gap:7px;padding:16px 14px}
+.wxEmpty svg{color:#6084ce}
+.wxCard h3{margin:6px 0}
+.wxCard .between{margin-top:12px;font-size:14px}
+.wxCard .between button:first-child{color:var(--soft)}
+.wxCard .between button:last-child{padding:8px 13px;background:#eaf2ff;border-radius:13px}
+@media(max-width:700px){.wxEntry{gap:9px;padding:13px 14px;border-radius:19px}.wxIcon{width:36px;height:36px;border-radius:12px}.wxBody strong{font-size:15px}.wxBody small{font-size:12px}.wxCount{font-size:12px}.wxEntry>svg{display:none}}

@@ -1,0 +1,14 @@
+<resources>
+    <string name="yitong_name">忆瞳</string>
+    <string name="yitong_motto">看见此刻，记住日常</string>
+    <string name="yitong_enter">进入忆瞳</string>
+    <color name="yitong_night">#D5E6FF</color>
+    <style name="YitongBase" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/yitong_night</item>
+        <item name="android:colorAccent">#00695C</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/yitong_night</item>
+    </style>
+    <style name="YitongTheme" parent="YitongBase" />
+</resources>

@@ -1,0 +1,68 @@
+name: Yitong Android
+on:
+  push:
+    branches: [main]
+    paths: ['前端/phone/**', '前端/yitong/**', '.github/workflows/yitong.yml']
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: 'Signed release draft ID (leave blank for build only)'
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Build bundled UI
+        working-directory: 前端/yitong
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build -- --outDir ../phone/app/src/main/assets/web --emptyOutDir
+      - name: Build lightweight APK
+        working-directory: 前端/phone
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;35.0.1" >/dev/null
+          mkdir -p app/libs
+          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar -o app/libs/ort.aar
+          echo "04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2  app/libs/ort.aar" | sha256sum -c -
+          gradle --no-daemon :app:assembleRelease -x lintVitalRelease
+          python3 release/check.py app/build/outputs/apk/release/app-release-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yitong-unsigned
+          path: 前端/phone/app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 7
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.draft != '' && github.ref == 'refs/heads/main'
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify signed manifest, APK signer and asset, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ inputs.draft }}
+        working-directory: 前端/phone
+        run: |
+          python3 release/publish.py

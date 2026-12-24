@@ -1,0 +1,6 @@
+<resources>
+    <style name="YitongTheme" parent="YitongBase">
+        <item name="android:windowSplashScreenBackground">@color/yitong_night</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/yitong_foreground</item>
+    </style>
+</resources>
