@@ -28,6 +28,12 @@ class MainActivity: Activity(){
         @JavascriptInterface fun requestAccess()=runOnUiThread {
             if(web.url==ROOT) startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
+        @JavascriptInterface fun appSettings()=runOnUiThread {
+            if(web.url==ROOT && session.owner!=0L){
+                try{startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$packageName")))}
+                catch(_:android.content.ActivityNotFoundException){startActivity(Intent(Settings.ACTION_SETTINGS))}
+            }
+        }
         @JavascriptInterface fun installUpdate() {
             if(session.owner==0L)return
             pool.execute {
@@ -118,6 +124,7 @@ class MainActivity: Activity(){
     override fun onResume(){
         super.onResume()
         Updates.foreground(applicationContext)
+        WeChatNotifications.recover(applicationContext,1000L)
     }
     override fun onActivityResult(code:Int,status:Int,data:Intent?){
         super.onActivityResult(code,status,data)

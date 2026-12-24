@@ -18,3 +18,14 @@
 .wxCard .between button:first-child{color:var(--soft)}
 .wxCard .between button:last-child{padding:8px 13px;background:#eaf2ff;border-radius:13px}
 @media(max-width:700px){.wxEntry{gap:9px;padding:13px 14px;border-radius:19px}.wxIcon{width:36px;height:36px;border-radius:12px}.wxBody strong{font-size:15px}.wxBody small{font-size:12px}.wxCount{font-size:12px}.wxEntry>svg{display:none}}
+.wxHealth{padding:16px 18px;font-size:14px}
+.wxHealth h3{font-size:16px;margin:0}
+.wxHealth strong{font-size:13px;border-radius:18px;background:#fff0d6;color:#885307;padding:5px 12px}
+.wxHealth strong[data-live=yes]{background:#dcf7ef;color:#11614c}
+.wxHealth dl{display:grid;grid-template-columns:auto 1fr;gap:9px 12px;margin:15px 0}
+.wxHealth dt,.wxHealth small{color:#536887}
+.wxHealth dd{margin:0;text-align:right;font-weight:550}
+.wxHealth p,.wxHealth small{display:block;font-size:13px;line-height:1.65;margin:9px 0 0;overflow-wrap:anywhere}
+.wxHealth p[role=status]{border-top:1px solid #dde6f5;padding-top:10px}
+.wxHealth .wxCheck{display:block;width:100%;border-radius:15px;padding:12px;color:#fff;background:#315ed1;font-weight:600;margin-top:12px}
+.wxHealth .wxRestore{margin:12px 0 0;font-weight:600;min-height:36px}

@@ -32,7 +32,24 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
     }
     val settings=ctx.getSharedPreferences("wx",Context.MODE_PRIVATE)
     fun owner()=settings.getLong("user",0L)
-    @Volatile var progress=""
+    // Only the binding owner sees diagnostics. Never persist notification text in health data.
+    @Synchronized fun report(uid:Long,since:Long,at:Long,status:String){
+        if(uid!=owner() || since!=settings.getLong("since",0) || at<settings.getLong("lastWx",0))return
+        settings.edit().putLong("lastWx",at).putString("wxStatus",status).apply()
+    }
+    @Synchronized private fun diagnostics(uid:Long):JSONObject {
+        val own=uid==owner()
+        val brand=listOf(android.os.Build.BRAND,android.os.Build.MANUFACTURER).joinToString(" ")
+        return JSONObject().put("online",WeChatNotifications.connected())
+            .put("recovering",WeChatNotifications.recovering())
+            .put("last",if(own)settings.getLong("lastWx",0) else 0)
+            .put("brand",when{
+                brand.contains("honor",true)->"荣耀"
+                brand.contains("huawei",true)->"华为"
+                else->""
+            })
+            .put("model",if(Updates.hasModel(ctx)&&!Detector.failed)"Qwen 本机" else "本机规则")
+    }
     @Volatile var pending=0
     override fun onCreate(db:SQLiteDatabase){
         db.execSQL("CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT UNIQUE,salt BLOB,hash BLOB)")
@@ -137,6 +154,12 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
             path=="/inbox/decide"&&method=="POST"->return decide(user,b)
             path=="/inbox/preview"&&method=="POST"->return result.put("preview",
                 find(user,b.getString("id")).optJSONObject("origin")?.optString("preview"))
+            path=="/wechat/check"&&method=="POST"->{
+                if(user!=owner())throw Problem("请先绑定本机")
+                if(!allowed(ctx))throw Problem("请先恢复系统通知使用权")
+                WeChatNotifications.recover(ctx)
+                return diagnostics(user)
+            }
             path=="/wechat"->{
                 val items=JSONArray()
                 prune()
@@ -147,16 +170,20 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
                         items.put(item)
                     }
                 }
-                val mine=user==owner()
-                return result.put("items",items).put("channels",if(mine)JSONArray().put("android") else JSONArray())
-                    .put("queued",if(mine)pending else 0).put("error","").put("status",if(mine)progress else "")
+                synchronized(this){
+                    val mine=user==owner()
+                    return result.put("items",items).put("channels",if(mine)JSONArray().put("android") else JSONArray())
+                        .put("queued",if(mine)pending else 0).put("error","").put("health",diagnostics(user))
+                        .put("status",if(mine)settings.getString("wxStatus","") else "")
+                }
             }
             path=="/wechat/android/enable"||path=="/wechat/android/disable"->synchronized(this){
                 if(owner()!=0L&&owner()!=user)throw Problem("请先在原账号关闭微信接收")
                 val enable=path.endsWith("enable")
                 if(enable&&!allowed(ctx))throw Problem("请先允许忆瞳使用通知权限")
-                settings.edit().putLong("user",if(enable)user else 0L).putLong("since",System.currentTimeMillis()).commit()
-                progress=""
+                settings.edit().putLong("user",if(enable)user else 0L).putLong("since",System.currentTimeMillis())
+                    .remove("lastWx").remove("wxStatus").commit()
+                if(enable)WeChatNotifications.recover(ctx)
                 result.put("key","local")
             }
             else -> throw Problem("暂不支持此操作")
@@ -275,7 +302,7 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         if(uid!=owner()||settings.getLong("since",0)!=since||!allowed(ctx))return
         val ids=storeDrafts(uid,time,output,origin,"android")
         val stamp=Instant.ofEpochMilli(time).atZone(Detector.zone).toOffsetDateTime().toString()
-        progress=if(ids.length()==0)"上一条没有识别到明确行动" else "最近分析 "+stamp.substring(5,16).replace("T"," ")
+        report(uid,since,time,if(ids.length()==0)"上一条没有识别到明确行动" else "最近分析 "+stamp.substring(5,16).replace("T"," "))
     }
     private fun storeDrafts(uid:Long,time:Long,output:JSONObject,origin:JSONObject,source:String):JSONArray{
         prune()

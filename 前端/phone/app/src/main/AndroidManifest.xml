@@ -7,6 +7,9 @@
         android:enableOnBackInvokedCallback="false">
         <provider android:name=".UpdateProvider" android:authorities="com.xihe.yitong.update"
             android:exported="false" android:grantUriPermissions="true"/>
+        <receiver android:name=".WeChatUpgradeReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+        </receiver>
         <service android:name=".WeChatNotifications" android:label="忆瞳 · 微信待办"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="false">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
