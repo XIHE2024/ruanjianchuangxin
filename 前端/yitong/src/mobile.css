@@ -1,0 +1,103 @@
+.daily.mobile13{padding-bottom:calc(104px + env(safe-area-inset-bottom));color:#173257}
+.mobile13 header,.mContent{width:min(94%,640px);margin:auto}
+.mobile13 header{height:69px;padding-inline:4px;border:0}
+.mobile13 header .brand{font-size:20px}
+.mobile13 header .ytGear{width:41px;height:41px}
+.mContent{padding:8px 5px 0;overflow-wrap:anywhere}
+.mContent h1{font-size:27px;letter-spacing:.015em}
+.mBetween,.mLink,.mHint,.mHero span,.mBadge,.mHeadline,.mRecord,.mBar,.mChannel button,.mPrivacy,.mPrimary,.mActions,.mOptions,.mReview h3,.mReview .mCaption,.mFilters,.mMeta,.mAvatar,.mEmpty,.mOptions button{display:flex;align-items:center;gap:8px}
+.mBetween{justify-content:space-between}
+.mContent small,.mCaption{font-size:13px;color:#526d90;font-weight:400}
+.mCaption{margin-top:4px}
+.mContent svg,.mOptions svg,.mPrimary svg{width:18px;height:18px;flex:none}
+.mLink{color:#385fb2;font-size:14px;min-height:40px;gap:5px}
+.mHero,.mPanel{margin-top:15px;border-radius:23px;border:1px solid white;padding:17px;background:#ffffffd9;box-shadow:0 9px 25px #4862970a}
+.mHero{background:linear-gradient(95deg,#fff,#f5faffdf 46%,#ffffff23),url('/orbit.png') right 34% / 78% auto no-repeat,#fff;overflow:hidden}
+.mHero .mBetween span{color:#315bbf;font-size:13px;font-weight:600}
+.mHero .circle{width:25px;height:25px;background:#fffe}
+.mNext{width:100%;text-align:left;margin-top:8px}
+.mNext b{font-size:34px;line-height:1.15;font-weight:680;font-variant-numeric:tabular-nums}
+.mNext h2{margin:6px 0 10px;font-size:21px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mNext span,.mNone span{font-size:13px;color:#3d5985;gap:5px}
+.mNone{width:100%;text-align:left;padding:30px 20px}
+.mNone span{margin-top:14px;color:#315ecc;font-weight:600}
+.mHint{width:100%;margin-top:12px;border-radius:16px;border:1px solid #ccdcff;background:#e6eeff;color:#3058b6;padding:12px;font-size:14px;text-align:left;font-weight:600}
+.mHint svg:last-child{margin-left:auto}
+.mSub,.mDone{margin:21px 2px 0;font-size:15px}
+.mDone summary{color:#53698d}
+.mTasks{padding:0 15px;margin-top:10px}
+.mTasks>.task:first-child{border:0}
+.mTasks .taskBody h3{font-size:15px}
+.mTasks .info{margin-top:6px;font-size:12px}
+.mTasks .info svg{width:14px;height:14px}
+.mTasks .info small{font-size:11px}
+.mTasks .task{padding-block:15px}
+.mTasks .circle{flex:none}
+.mBar{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);border-radius:23px 23px 0 0;width:min(100%,650px);padding:10px 15px max(14px,env(safe-area-inset-bottom));border:1px solid white;background:#ffffffed;box-shadow:0 -6px 36px #2e5daf0f;backdrop-filter:blur(22px)}
+.mBar button{position:relative;color:#576f90;display:grid;justify-items:center;align-content:center;flex:1;border-radius:16px;min-height:50px;gap:3px;font-size:12px}
+.mBar button[aria-pressed=true]{background:#ebf2ff;color:#305ecd;font-weight:600}
+.mBar svg{width:21px;height:21px}
+.mBar button:last-child{max-width:50px;background:#3966da;color:#fff;box-shadow:0 4px 12px #3e66c832}
+.mBar button:last-child svg{width:26px;height:26px}
+.mBar sup{position:absolute;top:0;left:60%;background:#d76345;color:white;font-size:10px;line-height:1.5;min-width:18px;border-radius:9px;border:1px solid white}
+.mobile13 .toast{bottom:95px}
+.mobile13 .toast button{color:#c5deff;white-space:nowrap;padding-left:6px}
+.mFilters{margin:13px 0;padding:4px;gap:3px;border-radius:16px;background:#d6e3f7b8;overflow-x:auto;scrollbar-width:none}
+.mFilters button{flex:1;min-width:max-content;font-size:14px;min-height:38px;padding-inline:12px;color:#486592;border-radius:12px}
+.mFilters button[aria-pressed=true]{background:white;box-shadow:0 2px 9px #31558219;color:#335cb9;font-weight:650}
+.mChannel button{font-size:13px;gap:4px;color:#456284;min-height:39px}
+.mChannel button:first-child svg:first-child{color:#11845f}
+.mChannel svg{width:16px}
+.mRecords{padding:0 14px;margin-top:0}
+.mEmpty{display:flex;flex-direction:column;text-align:center;justify-content:center;padding:35px 6px;color:#4469b8;font-size:14px;width:100%}
+.mEmpty p,.mPrivacy{font-size:12px;color:#556e8f}
+.mEmpty svg{width:32px;height:32px;color:#7291ce}
+.mPrivacy{justify-content:center;margin-top:16px;gap:5px}
+.mPrivacy svg{width:15px}
+.mRecord{width:100%;padding:17px 0;text-align:left;gap:12px}
+.mRecord+.mRecord{border-top:1px solid var(--line)}
+.mRecord>svg{width:15px;color:#8aa0be}
+.mAvatar{width:43px;height:43px;border-radius:15px;flex:none;justify-content:center;background:linear-gradient(140deg,#62cfaf,#138572);color:white;font-size:19px;font-weight:600}
+.mAvatar.direct{background:linear-gradient(140deg,#91c7ff,#5274dc)}
+.mAvatar.file{background:linear-gradient(140deg,#c4acfa,#7762ca)}
+.mCopy{display:grid;min-width:0;gap:4px;flex:1}
+.mCopy .mBetween{min-width:0;justify-content:flex-start}
+.mCopy b,.mCopy small,.mCopy>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mCopy b{font-size:15px}
+.mCopy small{font-size:12px}
+.mCopy>span:last-child{color:#425979;font-size:13px}
+.mBadge{gap:3px;font-size:11px;color:#137454;background:#d8f6ea;padding:2px 7px;border-radius:8px;font-weight:550;flex:none}
+.mBadge.file{color:#7051af;background:#ece8ff}
+.mBadge svg{width:13px;height:13px}
+.mSource .mBetween strong{font-size:18px;overflow-wrap:anywhere;min-width:0}
+.mSource p{font-size:13px;margin-top:5px}
+.mSource blockquote{white-space:pre-wrap;max-height:175px;overflow:auto;margin-block:12px;background:#e5f5f0;color:#234f4a;line-height:1.75;border-radius:6px 16px 16px 16px;font-size:14px;padding:13px}
+.mSource blockquote svg{display:inline;margin-right:6px}
+.mPic{width:100%;border-radius:15px;margin-top:11px;overflow:hidden;position:relative;background:#e1ebfa}
+.mPic img{width:100%;height:130px;object-fit:contain}
+.mPic.big img{height:auto;max-height:65vh}
+.mPic svg{position:absolute;bottom:6px;right:6px;color:#29486b;background:#fffd;width:29px;height:29px;padding:5px;border-radius:50%}
+.mMeta{align-items:start;margin-top:11px}
+.mMeta>div{font-size:12px;flex:1;color:#587194}
+.mMeta small{display:block;margin-top:3px;font-size:12px;color:#203c64}
+.mMeta div+div{padding-left:9px;border-left:1px solid var(--line)}
+.mReview h3{font-size:17px}
+.mReview h3 svg{color:#527bea}
+.mReview .mCaption,.mReview .attention{font-size:12px;margin:9px 0}
+.mReview fieldset{min-width:0;border:0;padding:0;margin:12px 0}
+.mReview input,.mReview textarea,.mTarget select{min-width:0;width:100%;font-size:14px;border-radius:13px;padding:11px;border:1px solid #dae6f6;background:#f5f8ff;color:#203c62}
+.mReview label{font-size:13px;color:#4d658e}
+.mTarget{display:grid;gap:6px;margin-top:12px}
+.mTarget select{color:#345bba;font-weight:550}
+.mActions{margin-top:14px;gap:10px}
+.mActions button:first-child{color:#516e92;background:#eaf0fa;min-height:46px;flex:1;border-radius:14px}
+.mPrimary{min-height:46px;border-radius:14px;width:100%;justify-content:center;color:white;background:linear-gradient(145deg,#507af2,#335dcd);font-weight:600;font-size:15px;padding:11px}
+.mActions .mPrimary{flex:2}
+.mOptions button{flex:1;justify-content:center;padding:15px 6px;border-radius:15px;background:white;color:#3e61af;font-weight:550;font-size:13px}
+.mAdd .sheetScroll{padding-bottom:23px}
+.mAdd .mPrimary{overflow-wrap:anywhere}
+@media(max-width:365px){.mPanel{padding:13px}.mRecords,.mTasks{padding:0 12px}.mActions .mPrimary{padding-inline:4px}.mRecord{gap:8px}.mFilters button{padding-inline:8px}.mReview input{padding-inline:6px}.mAvatar{width:36px;height:36px}.mHero{padding:15px}.mOptions button{gap:4px}}
+.mSource p svg{display:inline;vertical-align:middle;margin-right:4px}
+.mSource .mBetween strong{line-height:1.45}
+.mSource{margin-top:6px}
+.mReview .mPrimary{white-space:normal}

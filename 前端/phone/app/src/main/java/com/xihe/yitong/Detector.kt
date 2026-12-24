@@ -82,11 +82,16 @@ object Detector {
                 val extra=TaskSentenceParser.parse(raw+" 23:59",day,zone).firstOrNull()?.scheduledAt?.inZone(zone)
                 hint.put("day",(extra?.toLocalDate()?:day).toString())
             }
-            val item=JSONObject().put("title",title.take(120)).put("detail",part.detail.take(350))
+            val item=JSONObject().put("engine",if(probability<0)"本机规则" else "Qwen + 本机规则").put("title",title.take(120)).put("detail",part.detail.take(350))
                 .put("location",part.location.take(160)).put("assignee","unknown")
                 .put("commitment",if(Regex("可能|也许|待定|考虑|商量").containsMatchIn(raw))"tentative" else "explicit")
                 .put("hint",hint).put("evidence",JSONArray().put(JSONObject().put("quote",raw.take(160))))
             part.scheduledAt?.let{item.put("starts_at",it.inZone(zone).toOffsetDateTime().toString())}
+            if(part.rescheduled){
+                item.put("rescheduled",true)
+                part.previousAt?.let{item.put("previousAt",it.inZone(zone).toOffsetDateTime().toString())}
+                item.put("commitment","tentative")
+            }
             results.put(item)
         }
         return JSONObject().put("drafts",results).put("warnings",warnings)

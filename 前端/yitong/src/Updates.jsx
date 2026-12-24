@@ -75,6 +75,7 @@ export default function Versions({updates}){
  </div>
  </>}
  <details><summary>版本记录</summary><div className="upHistory">{data.history.map(item=><p key={item.tag}><b>{item.kind==='app'?'忆瞳':'Qwen'} v{item.version}</b><br/>{item.notes}</p>)}
+ {!data.history.some(x=>x.kind==='app'&&x.code===14)&&<p><b>忆瞳 v1.3.0</b><br/>新增今天、收件箱、日程和统一添加入口。微信和图片建议可查看来源，确认后加入待办或改期。</p>}
  {!data.history.some(x=>x.kind==='app'&&x.code===13)&&<p><b>忆瞳 v1.2.0</b><br/>首页右上角统一为设置入口。可修改本机账号密码、查看待办统计和管理微信授权、模型与版本。</p>}
  {!data.history.some(x=>x.kind==='app'&&x.code===12)&&<p><b>忆瞳 v1.1.1</b><br/>显示上次成功检查和下次自动检查时间。</p>}
  {!data.history.some(x=>x.kind==='app'&&x.code===11)&&<p><b>忆瞳 v1.1.0</b><br/>应用和模型可分开更新，增加签名验证和版本管理。</p>}

@@ -28,7 +28,7 @@ function Overview({user,tasks,wx,updates,status,go}){
   <button className="prefData prefCard" onClick={()=>go('data')}>
    <span className="prefDataTitle"><Database size={17}/>本机数据<ChevronRight className="prefArrow" size={17}/></span>
    <span className="prefStats">
-    {[[tasks.length-complete,'未完成'],[complete,'已完成'],[wx.offline?'—':wx.count,'微信待确认']].map(([n,label])=>
+    {[[tasks.length-complete,'未完成'],[complete,'已完成'],[wx.offline?'—':wx.count,'收件箱待确认']].map(([n,label])=>
       <span key={label}><b>{n}</b><small>{label}</small></span>)}
    </span>
   </button>
@@ -58,8 +58,8 @@ function LocalData({tasks,wx}){
      <div className="prefSource" key={name}><span>{name}</span><progress value={count} max={tasks.length}/><span>{count} 条</span></div>)}
   </section>
   <section className="prefCard prefInfo">
-   <h3>微信待确认<span>{wx.offline?'暂不可用':wx.count+' 条'}</span></h3>
-   <p>只有确认过的建议才会加入待办。未确认的建议和原文节选在本机保留 7 天。</p>
+   <h3>收件箱待确认<span>{wx.offline?'暂不可用':wx.count+' 条'}</span></h3>
+   <p>只有确认过的建议才会加入待办。来源记录（含通知节选、图片缩略图和可用的拍摄信息）在本机保留 7 天。已确认的待办不会随记录到期删除。</p>
   </section>
   <p className="hint"><ShieldCheck size={17}/>这里仅统计当前账号的数据。{phone?'卸载应用或清除应用数据会删除本机账号和待办。':'退出登录后数据仍保留在这台电脑上。'}</p>
  </>

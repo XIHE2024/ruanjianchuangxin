@@ -22,7 +22,9 @@ export function useWechat(api,entry){
   document.addEventListener('visibilitychange',visible)
   return ()=>{version.current++;clearInterval(id);document.removeEventListener('visibilitychange',visible)}
  },[entry?.mode,entry?.page])
- const {items,channels,queued,status}=state
+ const {channels,queued,status}=state
+ const items=state.items.filter(x=>!x.state)
+ const history=state.items.filter(x=>x.state)
  const count=items.length, enabled=channels.length>0
  const win=channels.includes('windows'),mobile=channels.includes('android')
  const granted=android?.permission(), linked=android?.linked()
@@ -42,7 +44,7 @@ export function useWechat(api,entry){
  }
  const busy=!!working
  const access=offline?'未连接':issue?'需要处理':enabled?'接收中':android&&!granted?'未授权':android?'待绑定':'未开启'
- return {access,count,items,enabled,win,mobile,granted,linked,issue,summary,status,queued,working,problem,error,busy,toggle,act,update,offline}
+ return {access,count,items,history,enabled,win,mobile,granted,linked,issue,summary,status,queued,working,problem,error,busy,toggle,act,update,offline}
 }
 
 export function WechatAccess({wx,settings=false}){

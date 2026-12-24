@@ -8,6 +8,8 @@ import './style.css'
 import Wechat,{useWechat} from './Wechat'
 import {useUpdates} from './Updates'
 import Settings from './Settings'
+import Mobile from './Mobile'
+import {RecordSource} from './Inbox'
 
 const fmt=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(d)
 const isoTime=d=>new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Shanghai'}).format(d)
@@ -134,7 +136,7 @@ function makeDraft(d,hint,reference,source){
   evidence:[...new Set(d.evidence.map(e=>e.quote))].join(' / ')}
 }
 
-function Editor({entry,close,after,chosen}){
+function Editor({entry,close,after,chosen,links=[]}){
  const suggestion=entry.mode==='suggestion'
  const manual=entry.mode==='manual',editing=entry.mode==='edit'
  const [text,put]=useState(entry.text||''),[reference,ref]=useState(today()),[source,from]=useState(entry.text?'分享文本':'聊天文本')
@@ -188,6 +190,8 @@ function Editor({entry,close,after,chosen}){
  <label className="between">消息参考日期<input type="date" disabled={!!pending} value={reference} onChange={e=>ref(e.target.value)}/></label>
  <div className="hint"><ShieldCheck size={16}/>画面在本机识别，确认后只保存待办字段。</div>
  </>:<>
+ {links.map(i=><details key={i.id}><summary>查看来源 · {i.origin?.kind||'微信'} · {i.received.slice(5,16).replace('T',' ')}</summary>
+ <RecordSource item={i} api={api}/></details>)}
  {text&&<details><summary>对照原文 · {source}</summary><p className="original">{text}</p></details>}
  {notes.map((n,i)=><p key={i} className="attention">{n}</p>)}
  {review.map((task,i)=>{
@@ -219,6 +223,7 @@ function Daily({user,tasks,refresh,logout,shared,clearShare}){
  useEffect(()=>{const check=()=>api('/status').then(setStatus).catch(()=>setStatus(null));check();const id=setInterval(()=>{if(!document.hidden){check();refresh().catch(()=>{})}},12000);return()=>clearInterval(id)},[])
  const wx=useWechat(api,entry)
  const updates=useUpdates(api,entry,open)
+ if(phone)return <Mobile {...{api,user,tasks,refresh,logout,day,select,entry,open,status,wx,updates,msg,say,toggle,view,change}}/>
  const dates=view==='calendar'?[day]:[...new Set(tasks.map(t=>t.day))]
  const dayTasks=tasks.filter(t=>t.day===day)
  const count=dayTasks.filter(t=>t.done).length
@@ -247,6 +252,7 @@ function Daily({user,tasks,refresh,logout,shared,clearShare}){
  </main>
 }
 
+export {today,label,fmt,isoTime,makeDraft,Calendar,Row,Fields,Editor,Logo}
 function App(){
  const [state,set]=useState(null),[shared,share]=useState(window.pendingShare||''),[checking,check]=useState(!!sessionStorage.getItem('yt-session'))
  async function refresh(){const token=sessionStorage.getItem('yt-session');const r=await api('/tasks');if(token===sessionStorage.getItem('yt-session'))set(r)}

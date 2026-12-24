@@ -111,7 +111,7 @@ class MainActivity: Activity(){
     @Deprecated("WebView handles settings navigation")
     override fun onBackPressed(){
         if(!loaded){super.onBackPressed();return}
-        web.evaluateJavascript("!!window.ytSettingsBack && window.ytSettingsBack()"){
+        web.evaluateJavascript("window.ytSettingsBack ? window.ytSettingsBack() : !!window.ytPageBack && window.ytPageBack()"){
             if(it!="true"&&!isDestroyed&&!isFinishing)super.onBackPressed()
         }
     }

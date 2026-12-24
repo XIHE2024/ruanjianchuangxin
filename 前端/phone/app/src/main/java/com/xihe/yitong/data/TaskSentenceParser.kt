@@ -12,6 +12,8 @@ data class TaskDraft(
     val timeHint: String = "",
     val detail: String = "",
     val selected: Boolean = true,
+    val rescheduled: Boolean = false,
+    val previousAt: Long? = null,
 )
 
 // 本机模型筛选后解析字段。解析失败时保留原句和时间线索，交给用户核对。
@@ -28,6 +30,7 @@ object TaskSentenceParser {
     )
     private val periodOnly = Regex(PERIOD)
     private val interval = Regex("^\\s*(?:到|至|[-—~～])\\s*")
+    private val move = Regex("改到|改为|改成|推迟到|延迟至|调整到|调整为|提前到|挪到")
     private val separator = Regex("[；;。！!\\n]+")
     private val comma = Regex("[，,、]")
     private val placeMarker = Regex("地点[是为在：:]?|(?:前往|赶到|移步|去往|来到|(?<!现)在|去|(?<![签收])到)\\s*")
@@ -52,7 +55,7 @@ object TaskSentenceParser {
             val parts = mutableListOf<String>()
             for (clause in comma.split(sentence).map { it.trim() }.filter { it.isNotEmpty() }) {
                 // “明天九点，图书馆开会”仍是一件事。另一段也有时刻时才分行。
-                if (parts.isNotEmpty() && clock.containsMatchIn(parts.last()) && clock.containsMatchIn(clause)) {
+                if (parts.isNotEmpty() && clock.containsMatchIn(parts.last()) && clock.containsMatchIn(clause) && !move.containsMatchIn(clause)) {
                     parts.add(clause)
                 } else if (parts.isEmpty()) {
                     parts.add(clause)
@@ -70,6 +73,28 @@ object TaskSentenceParser {
     }
 
     private fun parsePart(source: String, base: LocalDate?, inherited: LocalDate?, zone: ZoneId): TaskDraft {
+        val change=move.find(source)
+        if(change!=null){
+            val before=source.take(change.range.first).trim(' ','，',',')
+            val after=source.drop(change.range.last+1).trim().replace(Regex("^了\\s*"),"")
+            val oldClock=clock.find(before)
+            val newClock=clock.find(after)
+            if(newClock!=null){
+                val previous=parsePlain(before,base,inherited,zone)
+                val defaultPeriod=if(oldClock!=null&&newClock.groups[1]==null&&
+                    number(newClock.groupValues[2]) in 1..11)oldClock.groupValues[1] else ""
+                val updated=after.replaceRange(newClock.range,defaultPeriod+newClock.value)
+                val next=parsePlain(updated.replace(Regex("地点还是|地点仍是"),"地点是"),base,
+                    previous.scheduledAt?.inZone(zone)?.toLocalDate()?:inherited,zone)
+                val title=previous.title.replace(Regex("^(@我\\s*)?的?"),"").trim()
+                if(next.scheduledAt!=null)return next.copy(sourceText=source,title=title.ifBlank{next.title},
+                    rescheduled=true,previousAt=previous.scheduledAt)
+            }
+        }
+        return parsePlain(source,base,inherited,zone)
+    }
+
+    private fun parsePlain(source: String, base: LocalDate?, inherited: LocalDate?, zone: ZoneId): TaskDraft {
         var text = source.replace('：', ':').replace(Regex("([今明])早上?"), "$1天早上")
             .replace(Regex("([今明])晚上?"), "$1天晚上")
         val absolute = calendarDate.find(text)

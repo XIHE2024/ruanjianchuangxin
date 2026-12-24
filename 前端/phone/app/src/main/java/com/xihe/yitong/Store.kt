@@ -113,14 +113,12 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
             }
             path=="/tasks"&&method=="POST"->{
                 val items=b.getJSONArray("tasks")
-                val id=b.optString("suggestion")
+                if(b.optString("suggestion").isNotEmpty())throw Problem("请在收件箱中确认建议")
                 var n=0
                 db.beginTransaction()
                 try{
-                    if(id.isNotEmpty()&&(items.length()!=1||dismiss(user,id)!=1))throw Problem("建议已处理或已过期")
                     for(i in 0 until items.length()){
                         val item=items.getJSONObject(i)
-                        if(id.isNotEmpty())item.put("source","微信")
                         val v=fields(user,item,UUID.randomUUID().toString())
                         if(db.insertWithOnConflict("tasks",null,v,SQLiteDatabase.CONFLICT_IGNORE)!=-1L)n++
                     }
@@ -135,11 +133,19 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
                     else db.updateWithOnConflict("tasks",fields(user,b,id),"uid=? AND id=?",args,SQLiteDatabase.CONFLICT_IGNORE)
                 if(count!=1)throw Problem("待办已删除或与另一条重复")
             }
+            path=="/inbox/import"&&method=="POST"->return importRecord(user,b)
+            path=="/inbox/decide"&&method=="POST"->return decide(user,b)
+            path=="/inbox/preview"&&method=="POST"->return result.put("preview",
+                find(user,b.getString("id")).optJSONObject("origin")?.optString("preview"))
             path=="/wechat"->{
                 val items=JSONArray()
                 prune()
                 db.rawQuery("SELECT body FROM inbox WHERE uid=? ORDER BY received DESC",arrayOf(user.toString())).use{
-                    while(it.moveToNext())items.put(JSONObject(it.getString(0)))
+                    while(it.moveToNext()){
+                        val item=JSONObject(it.getString(0))
+                        if(item.optJSONObject("origin")?.remove("preview")!=null)item.put("hasPreview",true)
+                        items.put(item)
+                    }
                 }
                 val mine=user==owner()
                 return result.put("items",items).put("channels",if(mine)JSONArray().put("android") else JSONArray())
@@ -153,7 +159,6 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
                 progress=""
                 result.put("key","local")
             }
-            path.startsWith("/wechat/items/")&&method=="DELETE"->dismiss(user,path.substringAfterLast('/'))
             else -> throw Problem("暂不支持此操作")
         }
         return result
@@ -169,24 +174,128 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
             for(k in listOf("title","day","clock","place"))put(k,t.getString(k))
         }
     }
-    private fun prune()=db.delete("inbox","received<?",arrayOf((System.currentTimeMillis()-604800000L).toString()))
-    private fun dismiss(uid:Long,id:String)=db.delete("inbox","uid=? AND id=? AND received>=?",arrayOf(uid.toString(),id,(System.currentTimeMillis()-604800000L).toString()))
+    private fun cutoff()=System.currentTimeMillis()-604800000L
+    private fun prune()=db.delete("inbox","received<?",arrayOf(cutoff().toString()))
+    private fun find(uid:Long,id:String):JSONObject{
+        db.rawQuery("SELECT body FROM inbox WHERE uid=? AND id=? AND received>=?",
+            arrayOf(uid.toString(),id,cutoff().toString())).use{
+            if(!it.moveToFirst())throw Problem("记录已过期或不存在")
+            return JSONObject(it.getString(0))
+        }
+    }
 
-    @Synchronized fun saveDrafts(uid:Long,since:Long,time:Long,output:JSONObject){
+    private fun task(uid:Long,id:String):JSONObject?{
+        db.rawQuery("SELECT body FROM tasks WHERE uid=? AND id=?",arrayOf(uid.toString(),id)).use{
+            return if(it.moveToFirst())JSONObject(it.getString(0)) else null
+        }
+    }
+
+    private fun writeTask(uid:Long,id:String,value:JSONObject,create:Boolean){
+        val v=fields(uid,value,id)
+        val ok=if(create)db.insertWithOnConflict("tasks",null,v,SQLiteDatabase.CONFLICT_IGNORE)!=-1L
+            else db.updateWithOnConflict("tasks",v,"uid=? AND id=?",arrayOf(uid.toString(),id),SQLiteDatabase.CONFLICT_IGNORE)==1
+        if(!ok)throw Problem("待办已存在或发生变化，请检查后再试")
+    }
+
+    // Keep the inbox decision and task mutation in a single transaction.
+    private fun decide(uid:Long,b:JSONObject):JSONObject{
+        val id=b.getString("id")
+        val args=arrayOf(uid.toString(),id)
+        val op=b.getString("action")
+        db.beginTransaction()
+        try{
+            val item=find(uid,id)
+            val state=item.optString("state")
+            if(op=="restore"){
+                if(state=="")throw Problem("记录已恢复")
+                if(state=="accepted"){
+                    val target=item.getString("taskId")
+                    val after=item.getJSONObject("after")
+                    if(task(uid,target)?.toString()!=after.toString())throw Problem("待办已编辑或删除，为保留更改无法撤销")
+                    val before=item.optJSONObject("before")
+                    if(before==null)db.delete("tasks","uid=? AND id=?",arrayOf(uid.toString(),target))
+                    else writeTask(uid,target,before,false)
+                }
+                for(k in listOf("state","taskId","before","after"))item.remove(k)
+            }else{
+                if(state!="")throw Problem("此建议已处理")
+                when(op){
+                    "ignore"->item.put("state","ignored")
+                    "accept"->{
+                        val value=b.getJSONObject("task")
+                        val existing=b.optString("target")
+                        val target=existing.ifEmpty{UUID.randomUUID().toString()}
+                        val source=item.optJSONObject("origin")?.optString("kind")
+                        value.put("source",if(item.optString("source")=="android")"微信" else source?:"导入")
+                        value.put("done",false)
+                        if(existing.isNotEmpty()){
+                            val before=task(uid,target)?:throw Problem("原待办不存在")
+                            val snapshot=b.getJSONObject("before")
+                            if(!item.getJSONObject("draft").optBoolean("rescheduled")||before.getBoolean("done")||
+                                before.keys().asSequence().any { before.get(it)!=snapshot.opt(it) })
+                                throw Problem("原待办已变化，请重新核对")
+                            item.put("before",before)
+                        }
+                        writeTask(uid,target,value,existing.isEmpty())
+                        item.put("state","accepted").put("taskId",target).put("after",task(uid,target))
+                    }
+                    else->throw Problem("无效操作")
+                }
+            }
+            check(db.update("inbox",ContentValues().apply{put("body",item.toString())},"uid=? AND id=?",args)==1)
+            db.setTransactionSuccessful()
+            return JSONObject().put("ok",true)
+        }finally{db.endTransaction()}
+    }
+
+    private fun importRecord(uid:Long,b:JSONObject):JSONObject{
+        val text=b.optString("text").trim().take(5000)
+        val meta=b.getJSONObject("origin")
+        val origin=JSONObject()
+        for(k in listOf("name","kind","shot","offset","gps"))origin.put(k,meta.optString(k).take(150))
+        val kind=origin.getString("kind")
+        if(kind !in listOf("图片","视频","文本"))throw Problem("不支持的来源")
+        val preview=meta.optString("preview")
+        if(preview.startsWith("data:image/jpeg;base64,")&&preview.length<=90000)origin.put("preview",preview)
+        origin.put("excerpt",text.take(800))
+        val now=System.currentTimeMillis()
+        val day=LocalDate.parse(b.getString("reference"))
+        val parsed=if(kind=="图片")text.replace(Regex("[\\r\\n]+")," ")else text
+        val output=Detector.run(ctx,parsed,day,false)
+        if(output.getJSONArray("drafts").length()==0){
+            output.getJSONArray("warnings").put("没有提取到明确待办，请手动填写或忽略。")
+            output.getJSONArray("drafts").put(JSONObject().put("title","").put("hint",JSONObject().put("day",day.toString()))
+                .put("evidence",JSONArray()).put("commitment","tentative").put("engine","手动核对"))
+        }
+        val ids=storeDrafts(uid,now,output,origin,"import")
+        return JSONObject().put("ids",ids)
+    }
+
+    @Synchronized fun saveDrafts(uid:Long,since:Long,time:Long,output:JSONObject,origin:JSONObject){
         if(uid!=owner()||settings.getLong("since",0)!=since||!allowed(ctx))return
+        val ids=storeDrafts(uid,time,output,origin,"android")
+        val stamp=Instant.ofEpochMilli(time).atZone(Detector.zone).toOffsetDateTime().toString()
+        progress=if(ids.length()==0)"上一条没有识别到明确行动" else "最近分析 "+stamp.substring(5,16).replace("T"," ")
+    }
+    private fun storeDrafts(uid:Long,time:Long,output:JSONObject,origin:JSONObject,source:String):JSONArray{
         prune()
+        val ids=JSONArray()
         val receipt=Instant.ofEpochMilli(time).atZone(Detector.zone).toOffsetDateTime().toString()
         val drafts=output.getJSONArray("drafts")
-        for(i in 0 until drafts.length()){
-            val draft=drafts.getJSONObject(i)
-            val hash=MessageDigest.getInstance("SHA-256").digest("$uid:$time:$i:$draft".toByteArray())
-            val id=Base64.encodeToString(hash,Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-            val item=JSONObject().put("id",id).put("received",receipt).put("source","android")
-                .put("draft",draft).put("hint",draft.getJSONObject("hint")).put("warnings",output.getJSONArray("warnings"))
-            db.insertWithOnConflict("inbox",null,ContentValues().apply {
-                put("uid",uid);put("received",time);put("id",id);put("body",item.toString())
-            },SQLiteDatabase.CONFLICT_IGNORE)
-        }
-        progress=if(drafts.length()==0)"上一条没有识别到明确行动" else "最近分析 "+receipt.substring(5,16).replace("T"," ")
+        db.beginTransaction()
+        try{
+            for(i in 0 until drafts.length()){
+                val draft=drafts.getJSONObject(i)
+                val id=UUID.randomUUID().toString()
+                val item=JSONObject().put("id",id).put("received",receipt).put("source",source).put("origin",origin)
+                    .put("draft",draft).put("hint",draft.getJSONObject("hint")).put("warnings",output.getJSONArray("warnings"))
+                db.insertOrThrow("inbox",null,ContentValues().apply {
+                    put("uid",uid);put("received",time);put("id",id);put("body",item.toString())
+                })
+                ids.put(id)
+            }
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
+        return ids
     }
 }
