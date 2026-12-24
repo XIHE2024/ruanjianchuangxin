@@ -27,6 +27,7 @@ import org.json.JSONObject
 /** The only network client. No caller-supplied URLs, user data, cookies or credentials. */
 object Updates {
     private const val project="XIHE2024/ruanjianchuangxin"
+    private const val autoInterval=12L*60*60*1000
     private const val modelHash="ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
     private const val identity="c54d9ca52aba9e6d5bcebf492eaddfd64dc63608b1fa60c7fc35eb4fe1ca495f"
     private val marker=Regex("<!-- yitong1 ([A-Za-z0-9+/=]+) ([A-Za-z0-9+/=]+) -->")
@@ -264,7 +265,7 @@ object Updates {
     }
     fun foreground(c:Context){
         val p=prefs(c)
-        if(!p.getBoolean("auto",true)||System.currentTimeMillis()-p.getLong("attempt",0)<43200000L)return
+        if(!p.getBoolean("auto",true)||System.currentTimeMillis()-p.getLong("attempt",0)<autoInterval)return
         enqueue("check"){
             p.edit().putLong("attempt",System.currentTimeMillis()).apply()
             scan(c)
@@ -295,6 +296,7 @@ object Updates {
             .put("auto",p.getBoolean("auto",true)).put("wifi",p.getBoolean("wifi",false))
             .put("busy",running.get()).put("active",active).put("percent",percent)
             .put("last",p.getLong("last",0)).put("message",message)
+            .put("nextCheck",p.getLong("attempt",0)+autoInterval)
     }
     fun verifyInstall(c:Context):Uri?{
         return try{

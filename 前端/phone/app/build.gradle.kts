@@ -9,8 +9,8 @@ android {
         applicationId="com.xihe.yitong"
         minSdk=27
         targetSdk=36
-        versionCode=11
-        versionName="1.1.0"
+        versionCode=12
+        versionName="1.1.1"
         ndk { abiFilters += setOf("arm64-v8a","x86_64") }
     }
     compileOptions {

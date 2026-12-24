@@ -3,6 +3,7 @@ import {Settings2,ShieldCheck,Smartphone,BrainCircuit,X,RefreshCw,Download,Chevr
 import './updates.css'
 
 const size=n=>(n/1e6).toFixed(1)+' MB'
+const stamp=ms=>new Date(ms).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
 export default function Updates({api,entry,open}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[offer,setOffer]=useState(false)
  const panel=entry?.mode==='settings'
@@ -60,12 +61,16 @@ export default function Updates({api,entry,open}){
  </div>
  {data.message&&<p className="upStatus" role="status">{data.message}{data.busy&&data.percent>=0?' · '+data.percent+'%':''}</p>}
  {data.busy&&data.percent>=0&&<progress value={data.percent} max="100"/>}
- <button disabled={data.busy} className="upMain" onClick={()=>request('check',{})}><RefreshCw className={data.busy?'spin':''} size={17}/>{data.busy?'正在处理':'检查更新'}</button>
- {!!data.last&&<small className="upLast">上次检查　{new Date(data.last).toLocaleString('zh-CN',{hour12:false})}</small>}
+ <button disabled={data.busy} className="upMain" onClick={()=>request('check',{})}><RefreshCw className={data.busy?'spin':''} size={17}/>{data.busy?'正在处理':'立即检查更新'}</button>
+ <div className="upTimes">
+ <span>{data.last?'上次检查成功　'+stamp(data.last):'尚未成功检查版本'}</span>
+ {data.auto&&<span>{data.nextCheck>Date.now()?stamp(data.nextCheck)+' 后打开或返回应用时自动检查':'下次打开或返回应用时自动检查'}</span>}
+ </div>
  <div className="upPanel">
  {options.map(([key,name,desc])=><div className="upItem" key={key}><label className="between">{name}<input aria-label={name} type="checkbox" role="switch" checked={data[key]} disabled={key==='wifi'&&!data.auto} onChange={e=>change({[key]:e.target.checked})}/></label><p>{desc}</p></div>)}
  </div>
  <details><summary>版本记录</summary><div className="upHistory">{data.history.map(item=><p key={item.tag}><b>{item.kind==='app'?'忆瞳':'Qwen'} v{item.version}</b><br/>{item.notes}</p>)}
+ {!data.history.some(x=>x.kind==='app'&&x.code===12)&&<p><b>忆瞳 v1.1.1</b><br/>显示上次成功检查和下次自动检查时间。</p>}
  {!data.history.some(x=>x.kind==='app'&&x.code===11)&&<p><b>忆瞳 v1.1.0</b><br/>应用和模型可分开更新，增加签名验证和版本管理。</p>}
  <p><b>忆瞳 v1.0.0</b><br/>本机账号、微信收件箱、图片识字和每日待办。</p></div></details>
  <div className="hint"><ShieldCheck size={17}/>微信正文、照片和推理结果仅在手机处理。联网仅访问 GitHub 检查版本与下载更新。覆盖安装保留数据，卸载会清除数据。</div>

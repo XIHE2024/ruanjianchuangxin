@@ -14,7 +14,8 @@
 .upHistory p{margin-block:10px}
 .upMain{background:linear-gradient(160deg,#4d79f0,#3156c2);border-radius:17px;justify-content:center;padding:12px;color:white;font-weight:600;font-size:15px}
 .upLink{font-size:14px;padding:8px 12px;color:#3059cb;background:#e3edff;margin-top:9px;border-radius:14px}
-.upLast{text-align:center;margin-top:-7px}
+.upTimes{display:grid;gap:3px;margin-top:-5px;text-align:center;color:#52698b;font-size:12px;line-height:1.55}
+.upTimes span+span{color:#365a9f}
 .upPane progress{width:100%;accent-color:#426ad7;height:9px}
 .upPane input[role=switch]{width:42px;height:25px;appearance:none;background:#c7d2e4;border-radius:16px;cursor:pointer;padding:3px}
 .upPane input[role=switch]:after{display:block;content:'';width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 2px 6px #31548d36;transition:transform .22s}
