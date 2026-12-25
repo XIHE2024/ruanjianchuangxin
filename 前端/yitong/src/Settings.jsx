@@ -1,12 +1,13 @@
+import Feedback from './Feedback'
 import React,{useLayoutEffect,useRef,useState} from 'react'
-import {ArrowLeft,ChevronRight,KeyRound,LogOut,MessagesSquare,BrainCircuit,ShieldCheck,
+import {MessageSquarePlus,ArrowLeft,ChevronRight,KeyRound,LogOut,MessagesSquare,BrainCircuit,ShieldCheck,
   Smartphone,Database,CheckCircle2,Eye,EyeOff,LockKeyhole,Monitor} from 'lucide-react'
 import Versions from './Updates'
 import {WechatAccess} from './Wechat'
 import './settings.css'
 
 const phone=!!window.YitongPhone
-const titles={home:'设置',password:'修改密码',data:'本机数据',wechat:'微信授权',model:'本机模型',versions:'版本与更新',logout:'退出登录'}
+const titles={home:'设置',feedback:'意见反馈',password:'修改密码',data:'本机数据',wechat:'微信授权',model:'本机模型',versions:'版本与更新',logout:'退出登录'}
 
 function SettingRow({icon:Icon,title,value,color,onClick}){
  return <button className="prefRow" onClick={onClick}>
@@ -36,6 +37,7 @@ function Overview({user,tasks,wx,updates,status,go}){
    <SettingRow icon={MessagesSquare} color="mint" title="微信授权" value={wx.access} onClick={()=>go('wechat')}/>
    <SettingRow icon={BrainCircuit} color="violet" title="本机模型" value={model} onClick={()=>go('model')}/>
    {phone&&<SettingRow icon={Smartphone} color="blue" title="版本与更新" value={info?(info.appNew?'有新版本':'V'+info.version):updates.error?'读取失败':'读取中…'} onClick={()=>go('versions')}/>}
+   {phone&&<SettingRow icon={MessageSquarePlus} color="mint" title="意见反馈" value="截图与建议" onClick={()=>go('feedback')}/>}
   </div>
   <button className="prefExit prefCard" onClick={()=>go('logout')}><LogOut size={17}/>退出登录</button>
   <small className="prefFoot">{phone
@@ -133,6 +135,7 @@ export default function Settings(props){
   </div>
   <div className="prefBody" key={page}>
    {page==='home'&&<Overview {...props} go={go}/>}
+   {page==='feedback'&&phone&&<Feedback {...{api,user,busy,setBusy,back}}/>}
    {page==='password'&&<ChangePassword {...{api,user,busy,setBusy,back}}/>}
    {page==='data'&&<LocalData {...props}/>}
    {page==='wechat'&&<WechatAccess wx={wx} settings/>}

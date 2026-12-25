@@ -130,6 +130,14 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         return JSONObject().put("ok",true)
     }
 
+    fun feedback(s:Session,token:String,b:JSONObject):ByteArray{
+        val account=synchronized(this){
+            if(token.isBlank()||token!=s.token||s.owner==0L)throw Problem("请重新登录",true)
+            Pair(s.owner,s.name)
+        }
+        return Feedback.pack(ctx,account.first,account.second,b)
+    }
+
     fun handle(s:Session,token:String,path:String,method:String,b:JSONObject):JSONObject{
         if(path=="/register"||path=="/login")return login(s,path=="/register",b)
         val user=synchronized(this){
@@ -138,6 +146,8 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         }
         val result=JSONObject()
         when {
+            path=="/feedback"&&method=="GET"->return Feedback.info(ctx,user)
+            path=="/feedback"&&method=="POST"->return Feedback.upload(ctx,b.optString("invite"),feedback(s,token,b))
             path=="/logout"->synchronized(this){s.token="";s.owner=0;s.name=""}
             path=="/account/password"&&method=="POST"->return changePassword(s,token,user,b)
             path=="/status"->return result.put("model",!Detector.failed&&Updates.hasModel(ctx)).put("label",if(Updates.hasModel(ctx)) Detector.label else "未下载模型")

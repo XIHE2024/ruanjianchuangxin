@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>忆瞳 · 反馈工作台</title><link rel="stylesheet" href="/app.css"><link rel="icon" href="/icon.svg"></head>
+<body><header><div class="bar"><img src="/icon.svg" alt=""><strong>忆瞳</strong><span class="line"></span>反馈工作台<span class="secure">●　仅本机管理</span><button id="quit">关闭服务</button></div></header>
+<main>
+<section id="intro"><div><small>YITONG　 /　 用户体验</small><h1>用户与反馈</h1><div id="sync">正在连接本机…</div></div>
+<div class="tools"><button id="refresh">刷新</button><button id="import">导入反馈包</button><input type="file" accept=".ytfb" id="file" multiple hidden><button class="primary" id="connect">开启同网接收</button></div></section>
+<div id="alarm" hidden role="alert"></div>
+<div id="stats"></div>
+<section class="panel"><div class="filter"><nav><button id="feedback">反馈收件箱</button><button id="people">用户列表</button></nav>
+<input type="search" id="query" placeholder="搜索用户名、编号或内容"><select id="cat" aria-label="类型"><option value="">全部类型</option><option>功能异常</option><option>功能建议</option><option>体验反馈</option><option>其他</option></select><select id="state" aria-label="状态"><option value="">全部状态</option><option>待处理</option><option>跟进中</option><option>已解决</option></select></div>
+<div class="wrap"><div id="list"></div><aside id="detail"></aside></div></section>
+<footer>仅显示主动反馈或自愿登记的用户。按本机账号的随机编号归组，未验证真实身份。同一人换机或重装后可能显示为新用户。<br>资料保存在本机 Windows 账户下，关闭网页不会关闭服务。请及时删除无需保留的个人信息。</footer></main>
+<dialog id="pair"><button class="close" aria-label="关闭">×</button><h2>同网接收</h2><div id="pairBody"></div></dialog>
+<dialog id="zoom"><button class="close" aria-label="关闭">×</button><img id="large" alt="反馈截图"></dialog>
+<div role="status" id="notice" hidden></div><script src="/app.js"></script></body></html>

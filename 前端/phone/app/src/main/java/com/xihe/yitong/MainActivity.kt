@@ -22,6 +22,24 @@ class MainActivity: Activity(){
     private val store by lazy { Store.get(applicationContext) }
     private val session=Session()
 
+    private var saving:Pair<Int,ByteArray>?=null
+    private fun reply(id:Int,result:JSONObject)=runOnUiThread {
+        if(!isDestroyed && web.url==ROOT)
+            web.evaluateJavascript("window.ytReply($id,JSON.parse("+JSONObject.quote(result.toString())+"))",null)
+    }
+    private fun savePackage(id:Int,bytes:ByteArray)=runOnUiThread {
+        if(isDestroyed||web.url!=ROOT)return@runOnUiThread
+        if(saving!=null){reply(id,JSONObject().put("error","请先完成上一次导出"));return@runOnUiThread}
+        saving=id to bytes
+        try{
+            startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"Yitong-"+System.currentTimeMillis()+".ytfb"),14)
+        }catch(_:Exception){
+            saving=null
+            reply(id,JSONObject().put("error","系统没有可用的文件保存程序"))
+        }
+    }
+
     inner class Bridge {
         @JavascriptInterface fun permission()=allowed(applicationContext)
         @JavascriptInterface fun linked()=store.owner()!=0L && store.owner()==session.owner
@@ -47,13 +65,16 @@ class MainActivity: Activity(){
         @JavascriptInterface fun unlink() {}
         @JavascriptInterface fun call(id:Int,path:String,method:String,json:String,token:String){
             pool.execute {
-                val value=try { store.handle(session,token,path,method,JSONObject(json)) }
+                val value=try {
+                    if(path=="/feedback/export"&&method=="POST"){
+                        savePackage(id,store.feedback(session,token,JSONObject(json)))
+                        return@execute
+                    }
+                    store.handle(session,token,path,method,JSONObject(json))
+                }
                 catch(e:Problem){ JSONObject().put("error",e.message).put("expired",e.expired) }
                 catch(e:Exception){ JSONObject().put("error","处理未完成，请检查文件和手机剩余空间后重试") }
-                runOnUiThread {
-                    if(!isDestroyed && web.url==ROOT)
-                        web.evaluateJavascript("window.ytReply($id,JSON.parse("+JSONObject.quote(value.toString())+"))",null)
-                }
+                reply(id,value)
             }
         }
     }
@@ -128,6 +149,22 @@ class MainActivity: Activity(){
     }
     override fun onActivityResult(code:Int,status:Int,data:Intent?){
         super.onActivityResult(code,status,data)
+        if(code==14){
+            val (id,bytes)=saving?:return
+            saving=null
+            val uri=data?.data
+            if(status!=RESULT_OK||uri==null||uri.scheme!="content"){
+                reply(id,JSONObject().put("error","未导出，内容仍在本页"));return
+            }
+            pool.execute {
+                val result=try{
+                    requireNotNull(contentResolver.openOutputStream(uri,"wt")).use{it.write(bytes)}
+                    JSONObject().put("saved",true)
+                }catch(_:Exception){JSONObject().put("error","保存失败，请选择其他目录")}
+                reply(id,result)
+            }
+            return
+        }
         if(code!=12)return
         val files=mutableListOf<Uri>()
         if(status==RESULT_OK){

@@ -1,0 +1,6 @@
+__pycache__/
+*.dpapi
+*.ytfb
+*.sqlite3*
+*.key
+*.pem

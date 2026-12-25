@@ -80,7 +80,7 @@ export default function Versions({updates}){
  {!data.history.some(x=>x.kind==='app'&&x.code===12)&&<p><b>忆瞳 v1.1.1</b><br/>显示上次成功检查和下次自动检查时间。</p>}
  {!data.history.some(x=>x.kind==='app'&&x.code===11)&&<p><b>忆瞳 v1.1.0</b><br/>应用和模型可分开更新，增加签名验证和版本管理。</p>}
  <p><b>忆瞳 v1.0.0</b><br/>本机账号、微信收件箱、图片识字和每日待办。</p></div></details>
- {!data.preview&&<div className="hint"><ShieldCheck size={17}/>微信正文、照片和推理结果仅在手机处理。联网仅访问 GitHub 检查版本与下载更新。覆盖安装保留数据，卸载会清除数据。</div>}
+ {!data.preview&&<div className="hint"><ShieldCheck size={17}/>微信和照片在本机分析。联网用于 GitHub 更新，以及你确认的反馈直传。覆盖安装保留数据，卸载会清除数据。</div>}
  </>}
 
  </div>
