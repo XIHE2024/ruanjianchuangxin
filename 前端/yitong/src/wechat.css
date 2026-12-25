@@ -29,3 +29,4 @@
 .wxHealth p[role=status]{border-top:1px solid #dde6f5;padding-top:10px}
 .wxHealth .wxCheck{display:block;width:100%;border-radius:15px;padding:12px;color:#fff;background:#315ed1;font-weight:600;margin-top:12px}
 .wxHealth .wxRestore{margin:12px 0 0;font-weight:600;min-height:36px}
+.wxKeep{display:flex;align-items:center;gap:9px;font-weight:600;margin-top:14px}.wxKeep input{width:19px;height:19px;accent-color:#315dc3}

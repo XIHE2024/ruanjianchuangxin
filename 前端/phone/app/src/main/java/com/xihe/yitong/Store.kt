@@ -25,7 +25,7 @@ class Session {
     var blocked=0L
 }
 
-class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db",null,1) {
+class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db",null,2) {
     companion object{
         @Volatile private var instance:Store?=null
         fun get(ctx:Context)=instance?:synchronized(this){instance?:Store(ctx.applicationContext).also{instance=it}}
@@ -41,6 +41,7 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         val own=uid==owner()
         val brand=listOf(android.os.Build.BRAND,android.os.Build.MANUFACTURER).joinToString(" ")
         return JSONObject().put("online",WeChatNotifications.connected())
+            .put("keepChats",own&&settings.getBoolean("keepChats",false))
             .put("recovering",WeChatNotifications.recovering())
             .put("last",if(own)settings.getLong("lastWx",0) else 0)
             .put("brand",when{
@@ -56,8 +57,30 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         db.execSQL("CREATE TABLE tasks(id TEXT PRIMARY KEY,uid INTEGER,title TEXT,day TEXT,clock TEXT,place TEXT,body TEXT,UNIQUE(uid,title,day,clock,place))")
         db.execSQL("CREATE TABLE inbox(id TEXT PRIMARY KEY,uid INTEGER,received INTEGER,body TEXT)")
         db.execSQL("CREATE INDEX inbox_by_user ON inbox(uid,received)")
+        createLife(db)
     }
-    override fun onUpgrade(db:SQLiteDatabase,a:Int,b:Int){}
+    private fun createLife(db:SQLiteDatabase){
+        db.execSQL("CREATE TABLE IF NOT EXISTS life(id TEXT PRIMARY KEY,uid INTEGER,kind TEXT,at INTEGER,body TEXT)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS life_by_user ON life(uid,kind,at)")
+    }
+    override fun onUpgrade(db:SQLiteDatabase,a:Int,b:Int){if(a<2)createLife(db)}
+    private fun remember(uid:Long,kind:String,record:JSONObject,time:Long=System.currentTimeMillis()):String{
+        val id=UUID.randomUUID().toString()
+        val values=ContentValues().apply{
+            put("id",id);put("uid",uid);put("kind",kind);put("at",time)
+            put("body",record.put("id",id).put("at",time).put("kind",kind).toString())
+        }
+        db.insertOrThrow("life",null,values)
+        return id
+    }
+    private fun library(uid:Long):JSONArray{
+        val list=JSONArray()
+        prune()
+        db.rawQuery("SELECT body FROM life WHERE uid=? ORDER BY at DESC LIMIT 250",arrayOf(uid.toString())).use{
+            while(it.moveToNext())list.put(JSONObject(it.getString(0)))
+        }
+        return list
+    }
     private val db get()=writableDatabase
     private fun hash(p:String,salt:ByteArray):ByteArray{
         val spec=PBEKeySpec(p.toCharArray(),salt,210000,256)
@@ -119,6 +142,24 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
             path=="/account/password"&&method=="POST"->return changePassword(s,token,user,b)
             path=="/status"->return result.put("model",!Detector.failed&&Updates.hasModel(ctx)).put("label",if(Updates.hasModel(ctx)) Detector.label else "未下载模型")
             path.startsWith("/updates/")->return Updates.action(ctx,path.substringAfterLast('/'),b)
+            path=="/life/ask"&&method=="POST"->return Detector.ask(ctx,b)
+            path=="/life"&&method=="GET"->return result.put("items",library(user))
+            path=="/life"&&method=="POST"->{
+                val title=b.optString("title").trim().take(80)
+                val text=b.optString("text").trim().take(2200)
+                if(text.isEmpty())throw Problem("没有可保存的文字")
+                val kind=if(b.optString("kind")=="answer")"answer" else "note"
+                val item=JSONObject().put("title",title.ifBlank{text.take(18)}).put("text",text)
+                return result.put("id",remember(user,kind,item))
+            }
+            path.startsWith("/life/")&&method=="DELETE"->{
+                db.delete("life","uid=? AND id=?",arrayOf(user.toString(),path.substringAfterLast('/')))
+            }
+            path=="/wechat/keep"&&method=="POST"->synchronized(this){
+                if(owner()!=user||!allowed(ctx))throw Problem("请先授权并绑定本机")
+                settings.edit().putBoolean("keepChats",b.getBoolean("enabled"))
+                    .putLong("keepSince",System.currentTimeMillis()).commit()
+            }
             path=="/frame"->return Photo.scan(ctx,Base64.decode(b.getString("image"),Base64.DEFAULT))
             path=="/extract"->return Detector.run(ctx,b.getString("text"),LocalDate.parse(b.getString("reference")),false)
             path=="/tasks"&&method=="GET"->{
@@ -157,8 +198,7 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
             path=="/wechat/check"&&method=="POST"->{
                 if(user!=owner())throw Problem("请先绑定本机")
                 if(!allowed(ctx))throw Problem("请先恢复系统通知使用权")
-                WeChatNotifications.recover(ctx)
-                return diagnostics(user)
+                return result.put("message",WeChatNotifications.checkRecent(ctx,user,settings.getLong("since",0)))
             }
             path=="/wechat"->{
                 val items=JSONArray()
@@ -182,7 +222,7 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
                 val enable=path.endsWith("enable")
                 if(enable&&!allowed(ctx))throw Problem("请先允许忆瞳使用通知权限")
                 settings.edit().putLong("user",if(enable)user else 0L).putLong("since",System.currentTimeMillis())
-                    .remove("lastWx").remove("wxStatus").commit()
+                    .remove("lastWx").remove("wxStatus").remove("keepChats").remove("keepSince").commit()
                 if(enable)WeChatNotifications.recover(ctx)
                 result.put("key","local")
             }
@@ -202,7 +242,11 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         }
     }
     private fun cutoff()=System.currentTimeMillis()-604800000L
-    private fun prune()=db.delete("inbox","received<?",arrayOf(cutoff().toString()))
+    private fun prune(){
+        val args=arrayOf(cutoff().toString())
+        db.delete("inbox","received<?",args)
+        db.delete("life","at<? AND kind!='note'",args)
+    }
     private fun find(uid:Long,id:String):JSONObject{
         db.rawQuery("SELECT body FROM inbox WHERE uid=? AND id=? AND received>=?",
             arrayOf(uid.toString(),id,cutoff().toString())).use{
@@ -301,6 +345,13 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
     @Synchronized fun saveDrafts(uid:Long,since:Long,time:Long,output:JSONObject,origin:JSONObject){
         if(uid!=owner()||settings.getLong("since",0)!=since||!allowed(ctx))return
         val ids=storeDrafts(uid,time,output,origin,"android")
+        if(ids.length()==0 && settings.getBoolean("keepChats",false) && time>=settings.getLong("keepSince",Long.MAX_VALUE)){
+            val item=JSONObject().put("title",origin.optString("sender").ifBlank{origin.optString("title").ifBlank{"微信通知"}})
+                .put("text",origin.optString("excerpt")).put("origin",origin)
+            remember(uid,"wx",item,time)
+            report(uid,since,time,"未发现待办，已存入助理记忆库")
+            return
+        }
         val stamp=Instant.ofEpochMilli(time).atZone(Detector.zone).toOffsetDateTime().toString()
         report(uid,since,time,if(ids.length()==0)"上一条没有识别到明确行动" else "最近分析 "+stamp.substring(5,16).replace("T"," "))
     }

@@ -35,6 +35,29 @@ class WeChatNotifications:NotificationListenerService(){
         fun connected()=active!=null
         fun recovering()=!connected() && requested>0 && SystemClock.elapsedRealtime()-requested<6000L
 
+        // Manual recovery is limited to recent, still visible notifications after binding.
+        fun checkRecent(ctx:Context,uid:Long,since:Long):String{
+            val listener=active
+            if(listener==null){recover(ctx);return "已请求系统重连，请稍后查看系统监听状态"}
+            val store=Store.get(ctx)
+            if(store.owner()!=uid||!allowed(ctx))throw Problem("请重新核对授权和绑定")
+            val from=maxOf(since,System.currentTimeMillis()-120000L)
+            val notices=try{listener.activeNotifications?:throw Problem("系统未返回通知列表，请检查通知使用权")}
+                catch(_:SecurityException){throw Problem("系统限制通知访问，请重新授权")}
+            val all=notices.filter{it.packageName=="com.tencent.mm"&&it.postTime>=from}
+            val last=store.settings.getLong("lastWx",0)
+            val fresh=all.filter{it.postTime>last && !it.isOngoing}.sortedBy{it.postTime}.takeLast(40)
+            main.post{
+                if(active===listener&&store.owner()==uid&&store.settings.getLong("since",0)==since&&allowed(ctx))
+                    fresh.forEach{listener.onNotificationPosted(it)}
+            }
+            return when{
+                all.isEmpty()->"近 2 分钟未发现仍可见的微信通知。请确认使用同一系统空间的微信，并保留新通知再试。"
+                fresh.isEmpty()->"已连接，近期没有需要补收的新微信通知"
+                else->"已提交 "+fresh.size+" 条近期微信通知，正在本机核对"
+            }
+        }
+
         // Recheck consent on each attempt. A revoked permission must never start a retry loop.
         fun recover(context:Context, delay:Long=0L) {
             val ctx=context.applicationContext
@@ -89,12 +112,13 @@ class WeChatNotifications:NotificationListenerService(){
     }
 
     override fun onNotificationPosted(sbn:StatusBarNotification){
-        if(sbn.packageName!="com.tencent.mm" || sbn.isOngoing)return
+        if(sbn.packageName!="com.tencent.mm")return
         val store=Store.get(this)
         val uid=store.owner()
         val since=store.settings.getLong("since",0)
         val at=sbn.postTime
         if(uid==0L || at<since || !allowed(this))return
+        if(sbn.isOngoing){store.report(uid,since,at,"跳过微信常驻状态通知");return}
         try{
             var reason="通知没有可用正文"
             val record=notificationRecord(sbn.notification,at){reason=it}

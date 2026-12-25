@@ -8,20 +8,21 @@ const standalone=!!window.YitongPhone
 const empty={channels:[],items:[],queued:0,status:'',error:''}
 export function useWechat(api,entry){
  const [state,setState]=useState(empty),[working,wait]=useState(''),[problem,error]=useState('')
- const [offline,lost]=useState(false),version=useRef(0)
+ const [offline,lost]=useState(false),version=useRef(0),applied=useRef(0)
+ const [report,reportCheck]=useState('')
  async function update(){
   const index=++version.current
   try{
    const data=await api('/wechat')
-   if(index===version.current){setState(data);lost(false)}
-  }catch{if(index===version.current)lost(true)}
+   if(index>applied.current){applied.current=index;setState(data);lost(false)}
+  }catch{if(index>applied.current){applied.current=index;lost(true)}}
  }
  useEffect(()=>{
   update()
   const visible=()=>{if(!document.hidden)update()}
   const id=setInterval(visible,4000)
   document.addEventListener('visibilitychange',visible)
-  return ()=>{version.current++;clearInterval(id);document.removeEventListener('visibilitychange',visible)}
+  return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',visible)}
  },[entry?.mode,entry?.page])
  const {channels,queued,status}=state
  const items=state.items.filter(x=>!x.state)
@@ -46,12 +47,17 @@ export function useWechat(api,entry){
  }
  const busy=!!working
  function check(){
+  reportCheck('')
   act('正在检查通知监听',async()=>{
-   await api('/wechat/check','POST',{})
+   const r=await api('/wechat/check','POST',{})
+   reportCheck(r.message||'已检测')
    await new Promise(resolve=>setTimeout(resolve,650))
   })
  }
- return {access,health,check,count,items,history,enabled,win,mobile,granted,linked,issue,summary,status,queued,working,problem,error,busy,toggle,act,update,offline}
+ function keep(){
+  act('正在更新',()=>api('/wechat/keep','POST',{enabled:!health.keepChats}))
+ }
+ return {access,health,check,keep,report,count,items,history,enabled,win,mobile,granted,linked,issue,summary,status,queued,working,problem,error,busy,toggle,act,update,offline}
 }
 
 function ReceptionHealth({wx}){
@@ -67,7 +73,13 @@ function ReceptionHealth({wx}){
     <dt>本机处理</dt><dd>{health.model}</dd>
     <dt>最近微信通知</dt><dd>{time}</dd></dl>
    <p role="status">{problem||(mobile&&granted&&linked&&!health.online&&!health.recovering?'监听已断开，点下方按钮请求系统重新连接。':issue)||(!mobile?'开启后可查看最近一次处理结果。':queued?queued+' 条整理中':status||'等待新通知。请让好友发一条带时间的安排，查看这里是否更新。')}</p>
-   {mobile&&granted&&linked&&<button className="wxCheck" disabled={busy} onClick={wx.check}>{busy?'正在检查…':ok?'重新检测':'检测并重连'}</button>}
+   {mobile&&granted&&linked&&<button className="wxCheck" disabled={busy} onClick={wx.check}>{busy?'正在检查…':ok?'检查并补收近期通知':'检测并重连'}</button>}
+   {wx.report&&<p role="status">{wx.report}</p>}
+   {mobile&&granted&&linked&&<>
+    <small>只检查绑定后、近 2 分钟仍在通知栏的微信新通知。不会读取历史聊天。</small>
+    <label className="wxKeep"><input type="checkbox" checked={!!health.keepChats} disabled={busy} onChange={wx.keep}/> 保存无待办的微信文字通知</label>
+    <small>开启后，符合条件的新通知节选也会进入本机记忆库，保留 7 天。关闭后停止新增，可在记忆库删除已有记录。</small>
+   </>}
    {mobile&&granted&&!health.online&&<small>若重连后仍断开，请在下方管理系统通知使用权，关闭再开启忆瞳。</small>}
   </section>
  </>

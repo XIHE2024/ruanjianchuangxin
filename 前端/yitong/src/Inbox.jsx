@@ -64,7 +64,7 @@ export function InboxList({wx,open,archive,setArchive,filter,setFilter}){
  </>
 }
 
-export function RecordPage({item,tasks,open,api,decide,busy}){
+export function RecordPage({item,tasks,open,api,decide,bring,busy}){
  const d=item.draft,o=item.origin||{}
  const suggested=makeDraft(d,item.hint||{},item.received.slice(0,10),item.source==='android'?'微信':typeOf(item))
  const [original]=useState(()=>d.rescheduled&&!item.state?matchChange(d,tasks,suggested,fmt,isoTime):null)
@@ -80,7 +80,7 @@ export function RecordPage({item,tasks,open,api,decide,busy}){
  }
  return <>
   <div className="mBetween"><button className="mLink" disabled={busy} onClick={()=>open(null)}><ArrowLeft/>收件箱</button><small>{item.state==='accepted'?'已确认':item.state?'已忽略':'待确认'}</small></div>
-  <section className="mPanel"><RecordSource {...{item,api}}/></section>
+  <section className="mPanel"><RecordSource {...{item,api}}/><button className="mLink" onClick={()=>bring(item)}><Sparkles/>交给忆瞳助理</button></section>
   <section className="mPanel mReview">
    <div className="mBetween"><h3><Sparkles/> {item.state?'待办记录':'待办建议'}</h3><small>{d.engine||'本机整理'}</small></div>
    {d.rescheduled&&!item.state&&<label className="mTarget">检测到改期，请核对原日程

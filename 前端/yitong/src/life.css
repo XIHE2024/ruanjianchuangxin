@@ -1,0 +1,72 @@
+.mobile13 .mContent[hidden],.life [hidden]{display:none!important}
+.life{--ink:#193665;--blue:#355dc4;color:var(--ink);isolation:isolate}
+.mobile13:has(.life){overflow-x:clip}
+.lifeHero{position:relative;isolation:isolate;padding:11px 4px 19px}
+.lifeHero:after{content:'';position:absolute;top:-35px;right:-48px;width:255px;height:205px;background:url('/orbit.png') center -30px /220px auto no-repeat;mask-image:radial-gradient(ellipse 48% 57% at 50% 46%,black 55%,transparent 82%);z-index:-1;pointer-events:none}
+.lifeHero h1{font-weight:660;line-height:1.34;margin:10px 0 0;letter-spacing:-.02em;font-size:clamp(24px,6.8vw,32px)}
+.lifeHero h1 span{color:#436ee8}
+.life .frost,.lifePanel{background:linear-gradient(140deg,#ffffffef,#f8fbffb5);border:1px solid #ffffffed;box-shadow:0 8px 22px #294d8810,inset 0 -1px 3px #b9cdec55;backdrop-filter:blur(17px) saturate(145%);border-radius:24px}
+.lifeInput{padding:14px;position:relative}
+.life textarea,.lifePanel input{font:inherit;font-size:16px;width:100%;min-width:0;resize:none;color:#173257;line-height:1.6;padding:6px 4px;background:transparent;border:none;outline:none}
+.life textarea::placeholder,.life input::placeholder{color:#677fa0}
+.lifeTop,.lifeTop button,.lifeTools,.lifeTools button,.lifeMode,.lifeActions,.lifeActions button,.lifeChips,.lifeChips button,.lifeSetup,.lifeRow,.lifeSearch,.life .row{display:flex;align-items:center;gap:6px}
+.lifeTop,.lifeTools,.lifeSetup{justify-content:space-between}
+.lifeTop{margin:17px 2px 8px}
+.lifeTop h2{font-size:18px;line-height:1.45;font-weight:650;margin:0}
+.lifeTop button,.lifeActions button,.lifeTools button,.lifeMode,.lifeChips button,.lifeSetup{font-size:13px;color:var(--blue);min-height:36px;flex-shrink:0}
+.lifeTools{gap:4px}
+.lifeTools button:not(.lifeSend),.lifeMode,.lifeChips button,.lifeSearch{border-radius:19px;padding:5px 10px;background:#e6eefdba}
+.lifeTools button[aria-pressed=false]{background:#e6e9ef;color:#63708c}
+.lifeTools .lifeSend{height:42px;width:42px;min-width:42px;padding:0;justify-content:center;display:grid;place-items:center;color:white;background:#3b67e0;border-radius:50%;box-shadow:0 5px 12px #426de73d}
+.lifeTools .lifeSend svg{height:22px;width:22px}
+.lifeMode,.lifeChips{margin-bottom:6px}
+.lifeChips,.lifeActions{flex-wrap:wrap}
+.lifeChips button{max-width:100%;text-align:left}
+.lifeChips svg,.lifeActions svg,.lifeTop svg{width:16px;height:16px}
+.lifeSetup{margin:10px auto 0;width:100%;background:#fff9;padding:6px 14px;border-radius:14px}
+.lifeScenes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lifeScenes button.frost{position:relative;display:flex;align-items:flex-start;text-align:left;flex-direction:column;gap:3px;padding:9px 13px 13px;background:radial-gradient(ellipse at 17% 5%,var(--glow,#c9e5ff),transparent 66%),linear-gradient(135deg,#fff9,#ffffffcf);border-radius:21px;transition:transform .18s,box-shadow .18s}
+.lifeScenes .reply{--glow:#c2f5ef}
+.lifeScenes .compare{--glow:#ffe2c6}
+.lifeScenes .plan{--glow:#dbd4ff}
+.lifeScenes button[aria-pressed=true]{box-shadow:0 0 0 2px #4778e6}
+.lifeScenes svg.crystal{width:70px;height:55px;margin-left:-7px}
+.lifeScenes .up{position:absolute;right:13px;top:16px;color:#6984ad}
+.lifeScenes b{font-size:16px}
+.lifeScenes small{font-size:12px}
+.life button:not(:disabled):active{transform:scale(.97)}
+.life button:disabled{opacity:.6}
+.lifeRow{gap:11px;width:100%;padding:12px 0;text-align:left}
+.lifeIcon{display:grid;place-items:center;height:38px;width:38px;border-radius:14px;color:#496ad8;background:#e2ebff}
+.lifeIcon[data-kind=微信]{background:#dcf8ee;color:#118667}
+.lifeIcon[data-kind=图片]{background:#ffedda;color:#ae5b0f}
+.lifeRow+ .lifeRow{border-top:1px solid #dae4f6}
+.lifeRow span:nth-child(2){flex:1;min-width:0}
+.lifeRow b,.lifeRow small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.lifeRow b{font-size:15px;font-weight:550}
+.lifeRow>svg{color:#86a0c2}
+.lifeEmpty{font-size:14px;padding:12px 0}
+.lifeTurn{scroll-margin-top:18px}
+.lifeTurn>p{margin:14px 0 14px auto;width:fit-content;max-width:90%;padding:10px 14px;border-radius:20px 20px 5px 20px;background:#3d66d1;color:white;white-space:pre-wrap}
+.lifeTurn article{padding:16px;margin-bottom:16px}
+.lifeTurn .row small{margin-left:auto;font-size:12px}
+.lifeOutput{white-space:pre-wrap;font-size:16px;line-height:1.8;margin:12px 0}
+.lifeActions{border-top:1px solid #dbe4f5;justify-content:space-between;padding-top:6px}
+.lifeActions button{gap:3px}
+body:has(.lifePanel[open]){overflow:hidden}
+dialog.lifePanel{position:fixed;margin:auto auto 0;inset:0;color:#173257;background:#f7fbfffa;border-radius:26px 26px 0 0;width:min(100%,640px);max-width:100%;max-height:88dvh;padding:12px 19px max(18px,env(safe-area-inset-bottom));overflow-wrap:anywhere}
+.lifePanel[open]{display:flex;flex-direction:column}
+.lifePanel::backdrop{background:#102c5b4d;backdrop-filter:blur(5px)}
+.lifePanel>.lifeTop{margin:0 0 12px}
+.lifePanel>.lifeTop button{justify-content:center;width:36px;background:#e7effc;border-radius:50%}
+.lifeBody{overflow:auto;overscroll-behavior:contain;padding:2px}
+.lifeBody>small,.lifeBody>p{display:block;margin:12px 0;line-height:1.65}
+.lifeBody>img{max-width:100%;max-height:38vh;margin:auto}
+.lifeSticky{position:sticky;bottom:0}
+.lifeEvent,.lifeBody textarea{border-radius:16px;background:#eaf2ff;padding:10px;margin-bottom:10px}
+.lifeEvent .row{border-top:1px solid #cfddf0}
+.lifeEvent input{font-size:14px;flex:1}
+.lifeEvent input[type=date]{flex:1.7}
+.life [role=alert]{color:#b44428}
+@media(max-width:410px){.lifeHero:after{width:205px;right:-38px;top:-24px;background-size:189px auto}}
+@media(max-width:365px){.lifeHero:after{width:161px;right:-26px;top:-8px;background-size:155px auto}.lifeTools button:not(.lifeSend){padding:5px 7px;font-size:12px}.lifeScenes{gap:8px}.lifeScenes button.frost{padding-inline:10px}.lifeScenes small{font-size:11px}}

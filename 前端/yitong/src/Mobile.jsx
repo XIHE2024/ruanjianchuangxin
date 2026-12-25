@@ -1,3 +1,4 @@
+import Assistant from './Assistant'
 import React,{useState,useRef,useEffect} from 'react'
 import {Sun,Inbox,CalendarDays,Plus,ChevronRight,Clock3,MapPin,Settings as Gear,MessagesSquare,ImagePlus,PenLine,Sparkles,Check,X,ArrowRight,LoaderCircle} from 'lucide-react'
 import {Calendar,Logo,Row,Editor,label,today} from './main'
@@ -95,17 +96,18 @@ function AddPanel({api,open,done,setLock,lock,initial}){
 }
 export default function Mobile(props){
  const {api,entry,open,day,select,wx,updates,refresh,tasks,msg,say,change}=props
- const [page,setPage]=useState('today'),[filter,setFilter]=useState('全部'),[archive,setArchive]=useState(false)
+ const [page,setPage]=useState('assistant'),[source,sourceFor]=useState(null),[filter,setFilter]=useState('全部'),[archive,setArchive]=useState(false)
  const [lock,setLock]=useState(false),[undo,remember]=useState(null)
  const go=n=>{setPage(n);open(null);window.scrollTo(0,0)}
  function add(){open({mode:'quick'})}
+ function bring(item){sourceFor(item);go('assistant')}
  function pending(){setFilter('全部');setArchive(false);go('inbox')}
  useEffect(()=>{
   window.ytPageBack=()=>{
    if(lock)return true
    if(entry){open(null);return true}
-   if(page!=='today'){go('today');return true}
-   return false
+   if(page!=='assistant'){go('assistant');return true}
+   return window.ytAssistantBack?.()||false
   }
   return ()=>{delete window.ytPageBack}
  })
@@ -131,13 +133,16 @@ export default function Mobile(props){
   <header><Logo/><button className="ytGear" aria-label="设置" onClick={()=>open({mode:'settings'})}><Gear/>{(updates.data?.appNew||updates.data?.modelNew)&&<i/>}</button></header>
   {updates.prompt}
   {entry?.mode==='settings'&&<Settings {...props}/>}
-  <div className="mContent">
-  {entry?.mode==='record'?<RecordPage key={entry.item.id} item={entry.item} {...{api,tasks,open,decide,busy:lock}}/>:
+  <div className="mContent" hidden={page!=='assistant'||entry?.mode==='record'}>
+   <Assistant {...props} active={page==='assistant'&&entry?.mode!=='record'} source={source} clearSource={()=>sourceFor(null)} after={async(ds,n)=>{await refresh();select(ds);change('calendar');go('schedule');say(n?'已加入 '+n+' 项日程':'相同日程已存在')}}/>
+  </div>
+  {(page!=='assistant'||entry?.mode==='record')&&<div className="mContent">
+  {entry?.mode==='record'?<RecordPage key={entry.item.id} item={entry.item} {...{api,tasks,open,decide,bring,busy:lock}}/>:
    page==='today'?<Today {...props} go={pending} add={add}/>:page==='inbox'?
    <InboxList {...{wx,open,archive,setArchive,filter,setFilter}}/>:<Schedule {...props} add={add}/>}
-  </div>
+  </div>}
   {entry?.mode!=='record'&&<nav className="mBar">
-   {[['today','今天',Sun],['inbox','收件箱',Inbox],['schedule','日程',CalendarDays]].map(([id,name,Icon])=>
+   {[['assistant','助理',Sparkles],['today','今天',Sun],['inbox','收件箱',Inbox],['schedule','日程',CalendarDays]].map(([id,name,Icon])=>
     <button key={id} aria-pressed={page===id} onClick={()=>id==='inbox'?pending():go(id)}><Icon/>{name}
      {id==='inbox'&&wx.count>0&&<sup>{wx.count>99?'99+':wx.count}</sup>}</button>)}
    <button onClick={add} aria-label="快速添加"><Plus/></button>
