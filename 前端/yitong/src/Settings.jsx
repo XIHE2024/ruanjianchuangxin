@@ -16,7 +16,7 @@ function SettingRow({icon:Icon,title,value,color,onClick}){
  </button>
 }
 
-function Overview({user,tasks,wx,updates,status,go}){
+function Overview({user,tasks,remembered,wx,updates,status,go}){
  const complete=tasks.filter(t=>t.done).length
  const info=updates.data
  const model=phone?(status?.model?'离线可用':status?.label||'读取中…'):(status?.model?'已连接':'未连接')
@@ -39,9 +39,10 @@ function Overview({user,tasks,wx,updates,status,go}){
    {phone&&<SettingRow icon={Smartphone} color="blue" title="版本与更新" value={info?(info.appNew?'有新版本':'V'+info.version):updates.error?'读取失败':'读取中…'} onClick={()=>go('versions')}/>}
    {phone&&<SettingRow icon={MessageSquarePlus} color="mint" title="意见反馈" value="截图与建议" onClick={()=>go('feedback')}/>}
   </div>
+  {phone&&remembered===false&&<p role="alert">本机未能保存登录状态，下次打开可能需要重新登录。</p>}
   <button className="prefExit prefCard" onClick={()=>go('logout')}><LogOut size={17}/>退出登录</button>
   <small className="prefFoot">{phone
-   ? (info?.version ? '当前版本 V'+info.version : updates.error ? '版本读取失败' : '正在读取版本…')
+   ? (info?.version ? '当前版本 V'+info.version+(remembered?' · 已保持登录':'') : updates.error ? '版本读取失败' : '正在读取版本…')
    : <><ShieldCheck size={15}/>账号与待办仅保存在本机</>}</small>
  </>
 }
@@ -110,7 +111,12 @@ export default function Settings(props){
  const {entry,open,wx,updates,user,api,status,logout}=props
  const page=entry.page||'home'
  const modal=useRef(null),heading=useRef(null)
- const [busy,setBusy]=useState(false)
+ const [busy,setBusy]=useState(false),[logoutError,warn]=useState('')
+ async function signOut(){
+  if(busy)return
+  setBusy(true);warn('')
+  try{await logout()}catch{warn('未能退出，请检查手机剩余空间后重试。');setBusy(false)}
+ }
  const go=page=>{if(page==='wechat')wx.error('');open({mode:'settings',page})}
  function back(){
   if(!busy&&!wx.working){
@@ -150,8 +156,9 @@ export default function Settings(props){
    </>}
    {page==='logout'&&<>
     <section className="prefCard prefInfo"><h3>退出当前账号？</h3>
-     <p>本机数据会保留，下次使用需要重新登录。{wx.enabled?'微信接收仍会继续，可先在「微信授权」中关闭。':''}</p></section>
-    <button className="upMain" onClick={logout}>确认退出</button>
+     <p>{phone?'退出后将取消本机自动登录。':''}本机数据会保留，下次使用需要重新登录。{wx.enabled?'微信接收仍会继续，可先在「微信授权」中关闭。':''}</p></section>
+    {logoutError&&<p role="alert">{logoutError}</p>}
+    <button className="upMain" disabled={busy} onClick={signOut}>{busy?'正在退出…':'确认退出'}</button>
     <button className="prefCancel" onClick={back}>取消</button>
    </>}
   </div>

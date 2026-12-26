@@ -19,13 +19,14 @@ import javax.crypto.spec.PBEKeySpec
 class Problem(val msg:String,val expired:Boolean=false):Exception(msg)
 class Session {
     @Volatile var owner=0L
+    var remembered=false
     var name=""
     var token=""
     var attempts=0
     var blocked=0L
 }
 
-class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db",null,2) {
+class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db",null,3) {
     companion object{
         @Volatile private var instance:Store?=null
         fun get(ctx:Context)=instance?:synchronized(this){instance?:Store(ctx.applicationContext).also{instance=it}}
@@ -58,12 +59,19 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         db.execSQL("CREATE TABLE inbox(id TEXT PRIMARY KEY,uid INTEGER,received INTEGER,body TEXT)")
         db.execSQL("CREATE INDEX inbox_by_user ON inbox(uid,received)")
         createLife(db)
+        createLogin(db)
+    }
+    private fun createLogin(db:SQLiteDatabase){
+        db.execSQL("CREATE TABLE IF NOT EXISTS remembered_login(slot INTEGER PRIMARY KEY CHECK(slot=1),uid INTEGER NOT NULL,proof BLOB NOT NULL)")
     }
     private fun createLife(db:SQLiteDatabase){
         db.execSQL("CREATE TABLE IF NOT EXISTS life(id TEXT PRIMARY KEY,uid INTEGER,kind TEXT,at INTEGER,body TEXT)")
         db.execSQL("CREATE INDEX IF NOT EXISTS life_by_user ON life(uid,kind,at)")
     }
-    override fun onUpgrade(db:SQLiteDatabase,a:Int,b:Int){if(a<2)createLife(db)}
+    override fun onUpgrade(db:SQLiteDatabase,a:Int,b:Int){
+        if(a<2)createLife(db)
+        if(a<3)createLogin(db)
+    }
     private fun remember(uid:Long,kind:String,record:JSONObject,time:Long=System.currentTimeMillis()):String{
         val id=UUID.randomUUID().toString()
         val values=ContentValues().apply{
@@ -86,6 +94,60 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         val spec=PBEKeySpec(p.toCharArray(),salt,210000,256)
         return try{SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded}finally{spec.clearPassword()}
     }
+    private var active:Session?=null
+    private fun clearSession(s:Session){
+        s.owner=0L
+        s.name=""
+        s.token=""
+        s.remembered=false
+    }
+
+    private fun openSession(s:Session,uid:Long,name:String,remembered:Boolean):JSONObject{
+        active?.let(::clearSession)
+        s.name=name
+        s.token=UUID.randomUUID().toString()
+        s.attempts=0
+        s.blocked=0L
+        s.remembered=remembered
+        s.owner=uid
+        active=s
+        return JSONObject().put("name",name).put("token",s.token)
+    }
+
+    private fun rememberLogin(uid:Long,salt:ByteArray):Boolean{
+        val tag=RememberedLogin.issue(uid,salt)
+        if(tag==null){
+            db.delete("remembered_login",null,null)
+            return false
+        }
+        val values=ContentValues().apply{put("slot",1);put("uid",uid);put("proof",tag)}
+        db.replaceOrThrow("remembered_login",null,values)
+        return true
+    }
+
+    @Synchronized private fun restore(s:Session):JSONObject{
+        // A fresh bridge token is minted only for the single remembered local account.
+        db.rawQuery("SELECT u.id,u.name,u.salt,r.proof FROM remembered_login r JOIN users u ON r.uid=u.id WHERE r.slot=1",null).use{
+            if(it.moveToFirst()){
+                val uid=it.getLong(0)
+                if(RememberedLogin.valid(uid,it.getBlob(2),it.getBlob(3)))
+                    return openSession(s,uid,it.getString(1),true)
+            }
+        }
+        clearSession(s)
+        db.delete("remembered_login",null,null)
+        return JSONObject()
+    }
+
+    @Synchronized private fun logout(s:Session,token:String):JSONObject{
+        if(s!==active||token.isBlank()||s.token!=token)throw Problem("请重新登录",true)
+        db.delete("remembered_login",null,null)
+        RememberedLogin.clear()
+        clearSession(s)
+        active=null
+        return JSONObject()
+    }
+
     @Synchronized private fun login(s:Session,register:Boolean,b:JSONObject):JSONObject {
         val name=b.getString("name").trim().lowercase()
         val pass=b.getString("password")
@@ -102,10 +164,9 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
                 if(++s.attempts>=6){s.blocked=System.currentTimeMillis()+60000;s.attempts=0}
                 throw Problem("用户名或密码错误")
             }
-            s.owner=it.getLong(0)
+            val uid=it.getLong(0)
+            return openSession(s,uid,name,rememberLogin(uid,it.getBlob(1)))
         }
-        s.name=name;s.attempts=0;s.token=UUID.randomUUID().toString()
-        return JSONObject().put("name",name).put("token",s.token)
     }
 
     @Synchronized private fun changePassword(s:Session,token:String,user:Long,b:JSONObject):JSONObject{
@@ -125,7 +186,14 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         }
         val salt=ByteArray(16).also{SecureRandom().nextBytes(it)}
         val values=ContentValues().apply{put("salt",salt);put("hash",hash(next,salt))}
-        if(db.update("users",values,"id=?",args)!=1)throw Problem("密码未保存，请重试")
+        db.beginTransaction()
+        val saved:Boolean
+        try{
+            if(db.update("users",values,"id=?",args)!=1)throw Problem("密码未保存，请重试")
+            saved=rememberLogin(user,salt)
+            db.setTransactionSuccessful()
+        }finally{db.endTransaction()}
+        s.remembered=saved
         s.attempts=0
         return JSONObject().put("ok",true)
     }
@@ -139,6 +207,8 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
     }
 
     fun handle(s:Session,token:String,path:String,method:String,b:JSONObject):JSONObject{
+        if(path=="/session"&&method=="GET")return restore(s)
+        if(path=="/logout"&&method=="POST")return logout(s,token)
         if(path=="/register"||path=="/login")return login(s,path=="/register",b)
         val user=synchronized(this){
             if(token.isBlank()||token!=s.token||s.owner==0L)throw Problem("请重新登录",true)
@@ -148,7 +218,6 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
         when {
             path=="/feedback"&&method=="GET"->return Feedback.info(ctx,user)
             path=="/feedback"&&method=="POST"->return Feedback.upload(ctx,b.optString("invite"),feedback(s,token,b))
-            path=="/logout"->synchronized(this){s.token="";s.owner=0;s.name=""}
             path=="/account/password"&&method=="POST"->return changePassword(s,token,user,b)
             path=="/status"->return result.put("model",!Detector.failed&&Updates.hasModel(ctx)).put("label",if(Updates.hasModel(ctx)) Detector.label else "未下载模型")
             path.startsWith("/updates/")->return Updates.action(ctx,path.substringAfterLast('/'),b)
@@ -177,7 +246,7 @@ class Store private constructor(val ctx:Context):SQLiteOpenHelper(ctx,"phone.db"
                 db.rawQuery("SELECT body FROM tasks WHERE uid=? ORDER BY day,clock='',clock,rowid",arrayOf(user.toString())).use{
                     while(it.moveToNext())list.put(JSONObject(it.getString(0)))
                 }
-                return result.put("tasks",list).put("name",s.name)
+                return result.put("tasks",list).put("name",s.name).put("remembered",s.remembered)
             }
             path=="/tasks"&&method=="POST"->{
                 val items=b.getJSONArray("tasks")

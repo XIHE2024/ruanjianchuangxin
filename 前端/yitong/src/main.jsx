@@ -40,7 +40,7 @@ async function offlineRequest(path,method,body,token){
    calls.set(id,value=>{clearTimeout(timer);resolve(value)})
    phone.call(id,path,method,JSON.stringify(body||{}),token||'')
  })
- if(data.expired){sessionStorage.removeItem('yt-session');window.dispatchEvent(new Event('expired'))}
+ if(data.expired&&token&&token===sessionStorage.getItem('yt-session')){sessionStorage.removeItem('yt-session');window.dispatchEvent(new Event('expired'))}
  if(data.error)throw Error(data.error)
  return data
 }
@@ -87,7 +87,7 @@ function Login({onLogin,shared}){
     <GlassButton type="submit" material="tinted" disabled={busy} size="lg" className="primary w-full bg-blue-600 text-white" icon={<ArrowRight/>}>{busy?'验证中…':signup?'注册并登录':'登录'}</GlassButton>
     <p className="mode">{signup?'已有账号？':'第一次使用忆瞳？'}<button type="button" onClick={()=>{register(!signup);setPwd('');toggle(false);setError('')}}>{signup?'返回登录':'创建账号'}</button></p>
    </form>
-   <div className="privacy"><ShieldCheck size={15}/>{phone?'独立版 · 所有内容仅在手机上处理':'本机账号 · 内容在这台电脑上处理'}</div>
+   <div className="privacy"><ShieldCheck size={15}/>{phone?'登录后本机保持登录，可在设置中退出':'本机账号 · 内容在这台电脑上处理'}</div>
   </section>
  </main>
 }
@@ -216,14 +216,14 @@ function Editor({entry,close,after,chosen,links=[]}){
  </section></div>
 }
 
-function Daily({user,tasks,refresh,logout,shared,clearShare}){
+function Daily({user,tasks,remembered,refresh,logout,shared,clearShare}){
  const [view,change]=useState('calendar'),[day,select]=useState(today()),[entry,open]=useState(null),[msg,say]=useState(''),[status,setStatus]=useState(null)
  useEffect(()=>{if(shared&&!entry){open({mode:'text',text:shared});clearShare()}},[shared,entry])
  useEffect(()=>{if(!msg)return;const t=setTimeout(()=>say(''),3600);return()=>clearTimeout(t)},[msg])
  useEffect(()=>{const check=()=>api('/status').then(setStatus).catch(()=>setStatus(null));check();const id=setInterval(()=>{if(!document.hidden){check();refresh().catch(()=>{})}},12000);return()=>clearInterval(id)},[])
  const wx=useWechat(api,entry)
  const updates=useUpdates(api,entry,open)
- if(phone)return <Mobile {...{api,user,tasks,refresh,logout,day,select,entry,open,status,wx,updates,msg,say,toggle,view,change}}/>
+ if(phone)return <Mobile {...{api,user,tasks,remembered,refresh,logout,day,select,entry,open,status,wx,updates,msg,say,toggle,view,change}}/>
  const dates=view==='calendar'?[day]:[...new Set(tasks.map(t=>t.day))]
  const dayTasks=tasks.filter(t=>t.day===day)
  const count=dayTasks.filter(t=>t.done).length
@@ -254,18 +254,30 @@ function Daily({user,tasks,refresh,logout,shared,clearShare}){
 
 export {today,label,fmt,isoTime,makeDraft,Calendar,Row,Fields,Editor,Logo}
 function App(){
- const [state,set]=useState(null),[shared,share]=useState(window.pendingShare||''),[checking,check]=useState(!!sessionStorage.getItem('yt-session'))
+ const [state,set]=useState(null),[shared,share]=useState(window.pendingShare||''),[checking,check]=useState(!!phone||!!sessionStorage.getItem('yt-session'))
  async function refresh(){const token=sessionStorage.getItem('yt-session');const r=await api('/tasks');if(token===sessionStorage.getItem('yt-session'))set(r)}
  useEffect(()=>{
    const expire=()=>set(null)
    window.addEventListener('expired',expire);receive=share
    if(window.pendingShare)share(window.pendingShare)
    window.pendingShare=''
-   if(checking)refresh().catch(()=>set(null)).finally(()=>check(false))
+   async function start(){
+     if(phone){
+       sessionStorage.removeItem('yt-session')
+       const saved=await api('/session')
+       if(!saved.token)return
+       sessionStorage.setItem('yt-session',saved.token)
+     }
+     await refresh()
+   }
+   if(checking)start().catch(()=>set(null)).finally(()=>check(false))
    return()=>{receive=null;window.removeEventListener('expired',expire)}
  },[])
- async function logout(){try{await api('/logout','POST',{})}finally{sessionStorage.removeItem('yt-session');set(null);share('')}}
- return <><GlassStyles/>{checking?<main className="wait"><Logo/></main>:state?<Daily user={state.name} tasks={state.tasks} refresh={refresh} logout={logout} shared={shared} clearShare={()=>share('')}/>:<Login shared={shared} onLogin={refresh}/>}</>
+ async function logout(){
+  try{await api('/logout','POST',{})}catch(e){if(phone)throw e}
+  sessionStorage.removeItem('yt-session');set(null);share('')
+ }
+ return <><GlassStyles/>{checking?<main className="wait"><Logo/></main>:state?<Daily user={state.name} remembered={state.remembered} tasks={state.tasks} refresh={refresh} logout={logout} shared={shared} clearShare={()=>share('')}/>:<Login shared={shared} onLogin={refresh}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)
 
